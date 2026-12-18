@@ -1,4 +1,5 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
+import { cache, cases, checkAdmission, grant } from './admission.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -11,9 +12,6 @@ assert.equal(process.argv.length, 4, 'Usage: node test/installed.mjs PULSE_PACK 
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
-const cache = '@pulse-compute/fastly-cache';
-// Reviewed standalone lookup + fill only. Never derive permission from the installed package.
-const grant = 'cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d';
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 const hash = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -114,60 +112,95 @@ function verify(dir, packages) {
   return paths;
 }
 
-function build(dir, example) {
-  const result = join(output, example);
+function configure(dir, test) {
+  const local = { host: test.node ? 'node' : 'fastly', target: 'native', outDir: 'out' };
+  if (!test.node) local.fastly = {
+    maxDurationMs: test.noDeadline ? undefined : 1000,
+    bindings: { returningSha256: test.pin }, build: { name: 'cache-installed' }
+  };
+  const config = { pulse: { entry: 'app.ts', defaultProfile: 'local', strict: true }, local };
+  const file = join(dir, '.pulse/config.ts');
+  fs.writeFileSync(file, "import {defineConfig} from '@pulse-compute/pulse';export default defineConfig((scope)=> (" +
+    JSON.stringify(config) + "));");
+  return file;
+}
+
+function rejectBuild(dir, pulse, test, result) {
+  let diagnostic;
+  assert.throws(() => pulse('build'), error => {
+    if (error.status !== 3) throw error;
+    diagnostic = JSON.parse(error.stderr);
+    return diagnostic.error.code === test.error;
+  });
+  if (test.node) assert.match(diagnostic.error.message, /host\.extension/);
+  write(join(result, 'diagnostic.json'), diagnostic);
+  const out = join(dir, 'out');
+  const artifacts = fs.existsSync(out) ? files(out) : [];
+  assert(!artifacts.includes('fastly-native-manifest.json'));
+  // Earlier compiler stages may have emitted an intermediate guest.
+  for (const name of artifacts.filter(f => f.endsWith('.wasm'))) {
+    assert.equal(name, 'canonical-native.wasm');
+    const module = new WebAssembly.Module(fs.readFileSync(join(out, name)));
+    assert(!WebAssembly.Module.imports(module).some(i => i.module === 'fastly_cache'));
+  }
+  return { example: test.id, code: diagnostic.error.code, artifacts };
+}
+
+function build(dir, test) {
+  const result = join(output, test.id);
   fs.mkdirSync(result);
   fs.rmSync(join(dir, 'out'), { recursive: true, force: true });
   const app = join(dir, 'app.ts');
-  fs.copyFileSync(join(root, 'examples', example + '.ts'), app);
+  fs.writeFileSync(app, test.source);
+  fs.copyFileSync(app, join(result, 'app.ts'));
+  fs.copyFileSync(configure(dir, test), join(result, 'config.ts'));
   const cli = join(dir, 'node_modules/@pulse-compute/cli/bin/pulse.js');
   const pulse = (...args) => run(dir, process.execPath, '--no-global-search-paths', cli, ...args, '--json');
-  const status = JSON.parse(pulse('build'));
-  assert.equal(status.status, 'built');
+  if (test.error) return rejectBuild(dir, pulse, test, result);
+  assert.equal(JSON.parse(pulse('build')).status, 'built');
   const binary = join(result, 'main.wasm');
   const report = join(result, 'report.json');
+  const manifest = join(result, 'manifest.json');
   fs.copyFileSync(join(dir, 'out/bin/main.wasm'), binary);
   fs.copyFileSync(join(dir, 'out/pulse-report-inventory.json'), report);
-  fs.copyFileSync(join(dir, 'out/fastly-native-manifest.json'), join(result, 'manifest.json'));
-  const bytes = fs.readFileSync(binary);
-  assert(WebAssembly.validate(bytes));
-  const { finalWasmSha256, importPolicy } = read(join(result, 'manifest.json')).hostExtensions;
-  assert.equal(finalWasmSha256, hash(binary));
-  assert.deepEqual(importPolicy.contributions.map(c => c.id).sort(), [cache + ':fill', cache + ':lookup']);
+  fs.copyFileSync(join(dir, 'out/fastly-native-manifest.json'), manifest);
+  const wasm = hash(binary);
+  const native = read(manifest);
+  assert.equal(native.primaryArtifact.sha256, wasm);
+  if (test.mode !== 'plain') assert.equal(native.hostExtensions.finalWasmSha256, wasm);
   const replay = JSON.parse(pulse('report', '--artifact', report));
-  assert.equal(replay.hostContributions.length, 2);
-  for (const row of replay.hostContributions) {
-    assert.equal(row.package, cache);
-    assert.equal(row.service, 'returning.v1');
-  }
-  assert.equal(replay.hostAudits.length, 1);
-  assert.equal(replay.hostAudits[0].returningGrantSha256, grant);
-  assert.equal(replay.artifacts.find(a => a.id === replay.context.primaryArtifactId).sha256, finalWasmSha256);
-  return { example, source: hash(app), bytes: bytes.length, wasm: finalWasmSha256, report: hash(report),
-    manifest: hash(join(result, 'manifest.json')) };
+  assert.equal(replay.artifacts.find(a => a.id === replay.context.primaryArtifactId).sha256, wasm);
+  const imports = JSON.parse(run(dir, process.execPath, '--experimental-wasm-type-reflection',
+    join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.mode));
+  write(join(result, 'imports.json'), imports);
+  checkAdmission(test, native, replay, imports, op => hash(join(dir, 'node_modules', cache, 'runtime', op + '.as.ts')));
+  return { example: test.id, source: hash(app), bytes: fs.statSync(binary).size, wasm,
+    report: hash(report), manifest: hash(manifest), imports: imports.length, pin: test.pin };
 }
 
 fs.mkdirSync(output);
 const dir = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'cache-installed-')));
-const receipt = { node: process.version, grant, builds: [] };
+const receipt = { node: process.version, grant, builds: [], rejections: [] };
 try {
   assert(!dir.startsWith(root + sep) && !dir.startsWith(pack + sep));
   receipt.packManifest = hash(join(pack, 'pulse-release-manifest.json'));
   receipt.npm = run(dir, 'npm', '--version').trim();
   receipt.packages = stage(dir);
   receipt.paths = verify(dir, receipt.packages);
-  const config = {
-    pulse: { entry: 'app.ts', defaultProfile: 'local', strict: true },
-    local: { host: 'fastly', target: 'native', outDir: 'out', fastly: {
-      maxDurationMs: 1000, bindings: { returningSha256: grant }, build: { name: 'cache-installed' }
-    } }
-  };
   fs.mkdirSync(join(dir, '.pulse'));
-  const configFile = join(dir, '.pulse/config.ts');
-  fs.writeFileSync(configFile, "import {defineConfig} from '@pulse-compute/pulse';export default defineConfig((scope)=> (" +
-    JSON.stringify(config) + "));");
-  fs.copyFileSync(configFile, join(output, 'config.ts'));
-  for (const example of ['optional', 'required']) receipt.builds.push(build(dir, example));
+  // Direct calls through the installed JavaScript facade must stay unsupported.
+  run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { lookup, fill, cancel } from '@pulse-compute/fastly-cache';
+    for (const fn of [lookup, fill, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
+  `);
+  receipt.javascript = 'PULSE_HOST_EXTENSION_TARGET';
+  for (const test of cases) {
+    console.log('Checking', test.id);
+    const row = build(dir, test);
+    (test.error ? receipt.rejections : receipt.builds).push(row);
+  }
+  fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
   assert.deepEqual(verify(dir, receipt.packages), receipt.paths);
   assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
   receipt.status = 'passed';
