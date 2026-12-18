@@ -55,12 +55,33 @@ Two additional test-only builds of [the handler](boundary/handler.ts) use a [sep
 - A miss carries a one-use reference across a backend await. A different key or a copy of its text leaves the original right intact. Fill and cancel consume it. The test checks generated driver order (revoke before dispose), closed guest state and the package's observed host calls separately. Explicit cancellation precedes the response. Normal disposal cancels and closes an unspent transaction after the response, even attempting close when cancellation fails.
 - The replay probe deliberately tries to settle an already consumed ticket inside a trusted test hook. Both plans reject it at stage 171. In this candidate the cache-only plan sends 500. The plan containing a fetch restores the original settlement's saved error state and sends the original result once. Neither replay path calls the backend. This HTTP difference is an observation about internal instrumentation. The contract under test is one accepted delivery at most.
 
-### Local trap recovery
+## Local Viceroy run
 
-Set `PULSE_VICEROY_BIN` to a trusted Viceroy executable for a full run. The initial comparison used Viceroy 0.22.0 on Linux x64.
+Set `PULSE_VICEROY_BIN` to a trusted Viceroy executable for a full run. The [trace reader](transactions/trace.cjs) targets the request-scoped ABI output of Viceroy 0.22.0 on Linux x64. Changes to the trace format require review.
 
 ```sh
 PULSE_VICEROY_BIN=/absolute/path/to/viceroy node test/installed.mjs "$work/pulse" "$work/with-recovery"
 ```
 
-The injected trap leaves an acquired owner with no observed guest cancellation, close or send. A fresh instance can proceed. With Viceroy enabled, one local process also serves a trap (engine 500), a same-key fill (200) and a warm hit (200). Without the executable the receipt marks this local recovery check as skipped. A trap does not guarantee guest finalization. Local recovery leaves hosted recovery and contention unqualified.
+The injected trap leaves an acquired owner with no observed guest cancellation, close or send. A fresh instance can proceed. With Viceroy enabled, one local process also serves a trap (engine 500), a same-key fill (200) and a warm hit (200). Without the executable the receipt marks this local recovery check as skipped. A trap does not guarantee guest finalization. The engine 500 alone cannot establish guest cleanup.
+
+### Transaction matrix
+
+The same Viceroy command runs [12 scenarios](transactions/transactions.cjs) with 35 HTTP requests in addition to trap recovery. Each scenario starts a fresh local process. All requests within it share one key and process. The runner verifies status, body, request-scoped cache operations, host state and exactly one downstream send. It saves the engine identity, Wasm hashes, observed waits and responses in `transactions.json`. With no executable the receipt marks the matrix as skipped.
+
+| Scenario | What establishes the result |
+| --- | --- |
+| Original optional and required CLI binaries | Cold ownership and one insertion followed by a warm, usable read. The HTTP bodies alone would look identical. |
+| Cancellation | The original cancel handler can cancel two successive misses. The three-operation probe also cancels, rejects reuse, fills in a new invocation and reads the warm value. |
+| No room to wait | [Skip builds](transactions/variants.mjs) use unchanged example source with a 250 ms request budget. The reserve consumes the budget. No lookup or select occurs. Optional returns 200 `Home`, required returns 503 `Unavailable`. |
+| Owner publishes | Both followers enter select while the owner holds the miss. After release they read the published value. The final request is a hit. |
+| Waiters time out | Both finish before release. Each drops only its pending handle and uses the same fallback as a skip. The owner can still fill and the warm read succeeds. |
+| Origin fails | The origin responds 503. The owner sends 503 with an unspent claim, then disposal cancels and closes it. Exactly one follower gets a new miss and fills. The other follower and warm request read the value. |
+
+The last three scenarios run for both examples with a 1,000 ms budget. The [gated builds](transactions/variants.mjs) add a loopback fetch only on the owner's miss. They keep the key, grant, fallback branches, 150 ms wait cap and 250 ms reserve. The import audit allows the extra backend functions only in these builds. The gate waits for both followers' cache select entries. For timeout it also waits for their responses. The trace records line numbers around release to verify overlap without a fixed sleep. The wait's `ticks` value is the requested timeout in milliseconds. Scheduling and actual elapsed time can differ.
+
+### Uncertain writes
+
+The deterministic host injects failed insertion, failed body write and a lost acknowledgement after publication. The diagnostic handler reports `insert/unknown` or `write/unknown`. Both original examples send 503 and make one insertion attempt with no retry. In the acknowledgement case the host has already stored the bytes. Additional guest checks verify no claim for a skip, timeout or follower hit. A former waiter can fill only after acquiring a miss.
+
+These fault injections run without Viceroy. The local engine exercises real transactions separately. Neither suite measures hosted contention or qualifies a release.

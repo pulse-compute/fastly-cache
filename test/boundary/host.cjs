@@ -100,11 +100,12 @@ module.exports = function check(wasm, test) {
           assert.equal(mask, 64);
           assert.equal(view().getBigUint64(ptr, true), 30000000000n);
           owner = false;
+          if (event('insert')) return 1;
           writer = true;
           body = alloc('body');
           bodies.set(body, { bytes: Buffer.alloc(0), writes: [], readOffset: 0, fixture: {} });
           writeU32(out, body);
-          return event('insert');
+          return 0;
         },
         close(h) {
           transaction(h);
@@ -135,10 +136,12 @@ module.exports = function check(wasm, test) {
       io.close = h => {
         if (h !== body) return close(h);
         if (writer) published = bodyBytes(h).toString();
-        event(writer ? 'publish' : 'readerClose');
+        // A writer can commit the bytes and still report failure to its caller.
+        const status = event(writer ? 'publish' : 'readerClose');
         body = undefined;
         writer = false;
-        return close(h);
+        assert.equal(close(h), 0);
+        return status;
       };
       io.abandon = h => {
         if (h !== body) return abandon(h);
