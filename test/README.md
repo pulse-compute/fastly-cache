@@ -1,6 +1,6 @@
 # Installed Fastly Native consumer
 
-Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It builds the optional and required examples without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
+Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants and the exact Wasm import signatures without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
 
 ## Prepare a trusted candidate
 
@@ -25,8 +25,23 @@ If the Pulse pack already exists, run just the last command with that directory 
 
 - Pack this repository and install every Pulse tarball, including the contracts peer, in a new temporary project. npm overrides keep transitive references on those exact files. Reject extra Pulse installations, symlinks, mismatched versions, or any change to installed package bytes before or after the builds.
 - Resolve contracts from the installed cache builder and the compiler from the installed CLI. Build each example from a clean output directory with a 1,000 ms request budget. The examples are copied from this checkout because they are excluded from the tarball.
-- Verify both Wasm modules, match each binary to its Native manifest and replay its CLI report. Check the standalone owner, selected operations and fixed contribution pin. Keep the package hashes, paths, consumer lockfile, config, binaries, manifests and reports under the results directory. A failed run retains the first diagnostic when available.
+- Verify each Wasm module and replay its CLI report. The receipt records package hashes, resolver paths, build results and rejected cases. Each case retains its handler, config and either a diagnostic or the binary, manifest, imports and report.
 
-The test literal covers only `pulse.fastly-cache` lookup and fill, including the 150 ms wait cap and 250 ms continuation reserve. Lookup uses the host transaction cancellation import for cleanup even though neither example calls the public cancel operation. A change to the selected set, ABI, runtime or owner requires a fresh [contribution review](https://github.com/pulse-compute/pulse/blob/fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62/docs/contributing/package-lowerer-contract.md#host-extension-contribution-v1). Never copy a grant from the private fixtures or refresh the literal automatically.
+## Admission matrix
 
-This test establishes build compatibility. Runtime behavior under contention, negative grant tests, complete import signature checks and hosted qualification are separate.
+| Case | Expected result |
+| --- | --- |
+| Optional and required examples | The fixed lookup + fill grant permits two contributions and 25 imports, including nine cache functions. |
+| Cancel a miss | The lookup + cancel grant permits 23 imports. The unused fill import adds neither transaction insertion nor body abandonment. |
+| Plain handler and the same handler with all three cache exports imported but unused | Both compile without a grant, with 12 baseline imports and zero cache functions or contributions. The deadline uses select and clock in both builds. |
+| Missing pin, one changed hex digit, old bounded fixture pin, fill grant on the cancel handler, missing request deadline | Exit 3 with `PULSE_HOST_EXTENSION_BINDING`. |
+| Node Native | Exit 3 with `PULSE_PROVIDER_CAPABILITY_UNSUPPORTED` for `host.extension`. |
+| Direct calls to all three installed JavaScript exports | Throw `PULSE_HOST_EXTENSION_TARGET`. |
+
+Rejected builds can leave a canonical compiler intermediate. The check rejects cache imports in that intermediate, any other Wasm output and any final Fastly Native manifest.
+
+The [reviewed literals](admission.mjs) cover two distinct operation sets under `pulse.fastly-cache`. Both include the lookup wait cap of 150 ms and continuation reserve of 250 ms. Lookup uses the host transaction cancellation import for cleanup even when the public cancel operation is unused. A change to the selected set, ABI, runtime or owner requires a fresh [contribution review](https://github.com/pulse-compute/pulse/blob/fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62/docs/contributing/package-lowerer-contract.md#host-extension-contribution-v1). Never refresh the literals automatically.
+
+[The import check](wasm-imports.mjs) runs in a separate Node process with experimental Wasm type reflection. It compares module, name, kind, multiplicity, parameter types and result types with an independent table. The test also checks the manifest and replayed host audit against those observed signatures. The controls use different application source, so their embedded plan identities can differ.
+
+These checks cover compilation and admission. Runtime contention, cleanup and hosted qualification require separate tests.
