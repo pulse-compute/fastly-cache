@@ -82,4 +82,21 @@ add('close with unspent claim', cancelled, 'early', { path: '/early', afterSend:
 add('failed disposal still revokes', cancelled, 'early', { path: '/early', afterSend: true, fail: 'cancel', cleanup: true });
 add('trap with live owner', known, null, { path: '/trap', trap: true });
 add('fresh instance after trap', filled, 'filled', { mutations: 1 });
+// Check both the public responses and the diagnostic returned to the
+// application. Every trace allows exactly one attempt, including the case
+// where publication succeeded but its acknowledgement was lost.
+for (const [fail, events, code] of [
+  ['insert', known + ' insert close', 'insert'],
+  ['write', known + ' insert write abandon close', 'write'],
+  ['publish', filled, 'write']
+]) {
+  const fault = { fail, status: 503, cleanup: fail === 'publish' };
+  for (const guest of ['optional', 'required']) {
+    add(guest + ' uncertain ' + fail, events, 'Unavailable', { ...fault, guest });
+  }
+  add('outcome for ' + fail, events, code + '/unknown', { ...fault, mutations: 1 });
+}
+add('timed out without a claim', drop, 'timeout', { path: '/waiter', ...timeout });
+add('skipped without a claim', '', 'skipped', { path: '/waiter', prior: 750 * ms });
+add('follower hit without a claim', hit, 'hit:Featured', { path: '/waiter', hit: true });
 module.exports = cases;

@@ -34,6 +34,8 @@ function hooks(site) {
     }
     if (effect == ${site} && accepted == 1) {
       __pulse_fastly_jwt_schema_calls++
+      if (__pulse_fastly_request_path == "/waiter" && (__pulse_returning_issued ||
+          __pulse_returning_reference.length != 0 || held != -1)) unreachable()
       if (__pulse_fastly_request_path == "/trap" && __pulse_returning_reference.length > 0) unreachable()
       if (__pulse_fastly_request_path == "/replay") {
         if (__pulse_fastly_jwt_schema_calls != 1 || __pulse_returning_ticket <= 0 ||

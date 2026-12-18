@@ -27,6 +27,7 @@ export default async function handler(ctx: PulseContext) {
     return ctx.text(saved.status + ':' + value);
   }
   const saved = await fill(ctx, key, found.claim, 'Featured', 30);
+  if (saved.status === 'error') return ctx.text(saved.code + '/' + saved.outcome, { status: 503 });
   if (ctx.req.path === '/duplicate') {
     const again = await fill(ctx, key, found.claim, 'late', 30);
     const late = await cancel(ctx, key, found.claim);

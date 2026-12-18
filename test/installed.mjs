@@ -1,5 +1,6 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
 import { cache, cases, checkAdmission, grant } from './admission.mjs';
+import { variants } from './transactions/variants.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -37,6 +38,26 @@ function boundary(dir, builds) {
   }
   console.log('Passed', cases.length, 'boundary cases. Viceroy recovery', recovery.status);
   return { report: hash(report), cases: cases.length, recovery: recovery.status };
+}
+
+function transactions(dir, builds) {
+  if (!env.PULSE_VICEROY_BIN) return { status: 'skipped' };
+  const controls = variants(cases).map(test => {
+    console.log('Checking', test.id);
+    return build(dir, test);
+  });
+  for (const file of ['transactions.cjs', 'trace.cjs']) {
+    fs.copyFileSync(join(import.meta.dirname, 'transactions', file), join(dir, file));
+  }
+  run(dir, process.execPath, '--no-global-search-paths', 'transactions.cjs', output);
+  const report = join(output, 'transactions.json');
+  const { scenarios, wasm } = read(report);
+  for (const row of [...builds.filter(b => b.pin), ...controls]) {
+    assert.equal(wasm[row.example], row.wasm);
+  }
+  assert.equal(wasm.probe, read(join(output, 'boundary.json')).wasm.probe);
+  console.log('Passed', scenarios.length, 'Viceroy transaction scenarios');
+  return { status: 'passed', report: hash(report), scenarios: scenarios.length, controls };
 }
 
 function stage(dir) {
@@ -132,8 +153,9 @@ function verify(dir, packages) {
 function configure(dir, test) {
   const local = { host: test.node ? 'node' : 'fastly', target: 'native', outDir: 'out' };
   if (!test.node) local.fastly = {
-    maxDurationMs: test.noDeadline ? undefined : 1000,
-    bindings: { returningSha256: test.pin }, build: { name: 'cache-installed' }
+    maxDurationMs: test.noDeadline ? undefined : test.budget ?? 1000,
+    bindings: { returningSha256: test.pin, backends: test.gate ? { 'https://origin.test': 'origin' } : undefined },
+    build: { name: 'cache-installed' }
   };
   const config = { pulse: { entry: 'app.ts', defaultProfile: 'local', strict: true }, local };
   const file = join(dir, '.pulse/config.ts');
@@ -188,7 +210,7 @@ function build(dir, test) {
   const replay = JSON.parse(pulse('report', '--artifact', report));
   assert.equal(replay.artifacts.find(a => a.id === replay.context.primaryArtifactId).sha256, wasm);
   const imports = JSON.parse(run(dir, process.execPath, '--experimental-wasm-type-reflection',
-    join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.mode));
+    join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.gate ? 'gate' : test.mode));
   write(join(result, 'imports.json'), imports);
   checkAdmission(test, native, replay, imports, op => hash(join(dir, 'node_modules', cache, 'runtime', op + '.as.ts')));
   return { example: test.id, source: hash(app), bytes: fs.statSync(binary).size, wasm,
@@ -219,6 +241,7 @@ try {
   }
   fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
   receipt.boundary = boundary(dir, receipt.builds);
+  receipt.transactions = transactions(dir, receipt.builds);
   assert.deepEqual(verify(dir, receipt.packages), receipt.paths);
   assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
   receipt.status = 'passed';
