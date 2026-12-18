@@ -27,13 +27,33 @@ If the Pulse pack already exists, run just the last command with that directory 
 - Resolve contracts from the installed cache builder and the compiler from the installed CLI. Build each example from a clean output directory with a 1,000 ms request budget. The examples are copied from this checkout because they are excluded from the tarball.
 - Verify each Wasm module and replay its CLI report. The receipt records package hashes, resolver paths, build results and rejected cases. Each case retains its handler, config and either a diagnostic or the binary, manifest, imports and report.
 
+## Cache-free isolation
+
+The full run includes this check. To compare two trusted Pulse packs independently of the transaction tests, run from this repository with fresh output directories.
+
+```sh
+node --test test/isolation.test.mjs
+node test/installed.mjs "$BEFORE_PACK" "$work/before" --isolation-only
+node test/installed.mjs "$AFTER_PACK" "$work/after" --isolation-only
+cmp "$work/before/isolation.json" "$work/after/isolation.json"
+```
+
+Each run installs two independent projects with the same basename. The first uses the 20 Pulse release tarballs alone and must fail to resolve the cache package. The second adds the standalone tarball. The [isolation checks](isolation.mjs) reject release inventory drift, cache dependency declarations and any other change to the locked dependency graph. Retain both locks and the receipt, which identifies the packs by hash.
+
+| Control | Input | Required result |
+| --- | --- | --- |
+| `absent` | Cache-free handler without the package | No extension grant, use site, audit or cache function. The explicit 1 s deadline accounts for select and clock among 12 imports. |
+| `plain` | Identical handler with the package installed | Byte-identical source, config, plan, final Wasm, manifest and ordered import signatures. Equal report content after accounting for measured build times. |
+| `unused` | Add an unused import of all three operations | Same plan apart from source and plan digests. The only allowed Wasm difference is the embedded UTF-16 plan digest. The same grant and import exclusions apply. |
+
+The CLI validates each raw report. The test checks the digest on its JSON replay before excluding the measured total, compilation, stage and compiler durations and their dependent evidence digest. It compares every other field for the identical-source pair. Both raw and replayed reports stay in their control directories. `isolation.json` records the stable comparison, while `receipt.json` keeps per-build hashes. A changed comparison across revisions needs investigation before making an isolation claim. The focused run omits the admission, fault and Viceroy scenarios.
+
 ## Admission matrix
 
 | Case | Expected result |
 | --- | --- |
 | Optional and required examples | The fixed lookup + fill grant permits two contributions and 25 imports, including nine cache functions. |
 | Cancel a miss | The lookup + cancel grant permits 23 imports. The unused fill import adds neither transaction insertion nor body abandonment. |
-| Plain handler and the same handler with all three cache exports imported but unused | Both compile without a grant, with 12 baseline imports and zero cache functions or contributions. The deadline uses select and clock in both builds. |
 | Missing pin, one changed hex digit, old bounded fixture pin, fill grant on the cancel handler, missing request deadline | Exit 3 with `PULSE_HOST_EXTENSION_BINDING`. |
 | Node Native | Exit 3 with `PULSE_PROVIDER_CAPABILITY_UNSUPPORTED` for `host.extension`. |
 | Direct calls to all three installed JavaScript exports | Throw `PULSE_HOST_EXTENSION_TARGET`. |

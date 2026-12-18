@@ -1,5 +1,6 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
 import { cache, cases, checkAdmission, grant } from './admission.mjs';
+import { checkIsolation, checkRelease, checkDependencies } from './isolation.mjs';
 import { variants } from './transactions/variants.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +10,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve, sep } from 'node:path';
 
-assert.equal(process.argv.length, 4, 'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS');
+const isolationOnly = process.argv[4] === '--isolation-only';
+assert.equal(process.argv.length, isolationOnly ? 5 : 4,
+  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only]');
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
@@ -60,16 +63,19 @@ function transactions(dir, builds) {
   return { status: 'passed', report: hash(report), scenarios: scenarios.length, controls };
 }
 
-function stage(dir) {
+function stage(dir, withCache) {
   const manifest = read(join(pack, 'pulse-release-manifest.json'));
   const catalog = join(pack, 'pulse-source-release-catalog.json');
   assert.equal(hash(catalog), manifest.sourceCatalog.sha256);
   assert.deepEqual(manifest.packages.map(p => p.name).sort(), read(catalog).packages.map(p => p.name).sort());
   assert.equal(manifest.packageCount, manifest.packages.length);
-  assert(!manifest.packages.some(p => p.name === cache), 'Cache must remain external');
-  const [own] = JSON.parse(run(root, 'npm', 'pack', '--ignore-scripts', '--json', '--pack-destination', output));
-  assert.equal(own.name, cache);
-  const packages = [...manifest.packages, { ...own, tarball: own.filename, sha256: hash(join(output, own.filename)) }];
+  checkRelease(manifest.packages);
+  const packages = [...manifest.packages];
+  if (withCache) {
+    const [own] = JSON.parse(run(root, 'npm', 'pack', '--ignore-scripts', '--json', '--pack-destination', output));
+    assert.equal(own.name, cache);
+    packages.push({ ...own, tarball: own.filename, sha256: hash(join(output, own.filename)) });
+  }
   const dependencies = {};
   fs.mkdirSync(join(dir, 'packs'));
   for (const { name, tarball, sha256 } of packages) {
@@ -96,7 +102,7 @@ function stage(dir) {
   // A missing Pulse dependency must never resolve to the published RC.1.
   fs.writeFileSync(join(dir, '.npmrc'), '@pulse-compute:registry=http://127.0.0.1:1/\n');
   run(dir, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline', '--fetch-retries=1', '--fetch-retry-mintimeout=1000');
-  fs.copyFileSync(join(dir, 'package-lock.json'), join(output, 'package-lock.json'));
+  fs.copyFileSync(join(dir, 'package-lock.json'), join(output, withCache ? 'package-lock.json' : 'absent-lock.json'));
   return packages.map(({name, version, tarball, sha256, integrity}) => ({name, version, tarball, sha256, integrity}));
 }
 
@@ -124,6 +130,7 @@ function verify(dir, packages) {
     const meta = read(join(installed, 'package.json'));
     assert.equal(meta.name, name);
     assert.equal(meta.version, version);
+    if (name !== cache) checkDependencies(meta);
     // Compare actual installed bytes, including generated compiler resources.
     const expected = join(dir, 'expected');
     fs.mkdirSync(expected);
@@ -136,9 +143,15 @@ function verify(dir, packages) {
     }
     fs.rmSync(expected, { recursive: true });
   }
+  const withCache = packages.some(p => p.name === cache);
+  if (!withCache) {
+    assert.throws(() => createRequire(join(dir, 'app.ts')).resolve(cache), { code: 'MODULE_NOT_FOUND' });
+  }
   const paths = {};
   for (const [from, specifier] of [
-    ['app.ts', cache], ['node_modules/' + cache + '/builder.cjs', '@pulse-compute/wasm-contracts/provider/toolchain'],
+    ...(withCache ? [
+      ['app.ts', cache], ['node_modules/' + cache + '/builder.cjs', '@pulse-compute/wasm-contracts/provider/toolchain']
+    ] : []),
     ['node_modules/@pulse-compute/cli/bin/pulse.js', '@pulse-compute/wasm-compiler/canonical-project-compiler'],
     ['app.ts', '@pulse-compute/provider-fastly/toolchain']
   ]) {
@@ -208,6 +221,10 @@ function build(dir, test) {
   assert.equal(native.primaryArtifact.sha256, wasm);
   if (test.mode !== 'plain') assert.equal(native.hostExtensions.finalWasmSha256, wasm);
   const replay = JSON.parse(pulse('report', '--artifact', report));
+  if (test.mode === 'plain') {
+    fs.copyFileSync(join(dir, 'out/canonical-native-plan.json'), join(result, 'plan.json'));
+    write(join(result, 'replay.json'), replay);
+  }
   assert.equal(replay.artifacts.find(a => a.id === replay.context.primaryArtifactId).sha256, wasm);
   const imports = JSON.parse(run(dir, process.execPath, '--experimental-wasm-type-reflection',
     join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.gate ? 'gate' : test.mode));
@@ -218,32 +235,57 @@ function build(dir, test) {
 }
 
 fs.mkdirSync(output);
-const dir = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'cache-installed-')));
-const receipt = { node: process.version, grant, builds: [], rejections: [] };
+// Pulse records the project basename in its report. Keep it fixed without
+// sharing a node_modules directory, lockfile or build output across arms.
+const temp = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'cache-installed-')));
+const dir = join(temp, 'with', 'consumer');
+const absent = join(temp, 'without', 'consumer');
+const receipt = { node: process.version, isolationOnly, builds: [], rejections: [] };
 try {
   assert(!dir.startsWith(root + sep) && !dir.startsWith(pack + sep));
   receipt.packManifest = hash(join(pack, 'pulse-release-manifest.json'));
-  receipt.npm = run(dir, 'npm', '--version').trim();
-  receipt.packages = stage(dir);
+  receipt.npm = run(temp, 'npm', '--version').trim();
+  const plain = cases.find(t => t.id === 'plain');
+  const unused = cases.find(t => t.id === 'unused');
+  fs.mkdirSync(join(absent, '.pulse'), { recursive: true });
+  const baseline = stage(absent, false);
+  const paths = verify(absent, baseline);
+  const control = build(absent, { ...plain, id: 'absent' });
+  assert.deepEqual(verify(absent, baseline), paths);
+
+  fs.mkdirSync(dir, { recursive: true });
+  receipt.packages = stage(dir, true);
+  assert.deepEqual(receipt.packages.filter(p => p.name !== cache), baseline);
   receipt.paths = verify(dir, receipt.packages);
   fs.mkdirSync(join(dir, '.pulse'));
-  // Direct calls through the installed JavaScript facade must stay unsupported.
-  run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
-    import assert from 'node:assert/strict';
-    import { lookup, fill, cancel } from '@pulse-compute/fastly-cache';
-    for (const fn of [lookup, fill, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
-  `);
-  receipt.javascript = 'PULSE_HOST_EXTENSION_TARGET';
-  for (const test of cases) {
-    console.log('Checking', test.id);
-    const row = build(dir, test);
-    (test.error ? receipt.rejections : receipt.builds).push(row);
+  const controls = [plain, unused].map(test => build(dir, test));
+  const isolation = checkIsolation(output);
+  write(join(output, 'isolation.json'), isolation);
+  receipt.isolation = { report: hash(join(output, 'isolation.json')), control };
+  console.log('Passed cache isolation', control.wasm);
+  if (!isolationOnly) {
+    receipt.grant = grant;
+    // Direct calls through the installed JavaScript facade must stay unsupported.
+    run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
+      import assert from 'node:assert/strict';
+      import { lookup, fill, cancel } from '@pulse-compute/fastly-cache';
+      for (const fn of [lookup, fill, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
+    `);
+    receipt.javascript = 'PULSE_HOST_EXTENSION_TARGET';
+    for (const test of cases.filter(t => t.mode !== 'plain')) {
+      console.log('Checking', test.id);
+      const row = build(dir, test);
+      (test.error ? receipt.rejections : receipt.builds).push(row);
+    }
   }
-  fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
-  receipt.boundary = boundary(dir, receipt.builds);
-  receipt.transactions = transactions(dir, receipt.builds);
+  receipt.builds.push(...controls);
+  if (!isolationOnly) {
+    fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
+    receipt.boundary = boundary(dir, receipt.builds);
+    receipt.transactions = transactions(dir, receipt.builds);
+    assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
+  }
   assert.deepEqual(verify(dir, receipt.packages), receipt.paths);
-  assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
   receipt.status = 'passed';
 } catch (error) {
   receipt.status = 'failed';
@@ -252,7 +294,7 @@ try {
   if (error.stderr) fs.writeFileSync(join(output, 'failure.stderr'), error.stderr);
   throw error;
 } finally {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(temp, { recursive: true, force: true });
   write(join(output, 'receipt.json'), receipt);
 }
 console.log(JSON.stringify(receipt.builds, null, 2));
