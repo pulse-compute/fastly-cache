@@ -85,3 +85,7 @@ The last three scenarios run for both examples with a 1,000 ms budget. The [gate
 The deterministic host injects failed insertion, failed body write and a lost acknowledgement after publication. The diagnostic handler reports `insert/unknown` or `write/unknown`. Both original examples send 503 and make one insertion attempt with no retry. In the acknowledgement case the host has already stored the bytes. Additional guest checks verify no claim for a skip, timeout or follower hit. A former waiter can fill only after acquiring a miss.
 
 These fault injections run without Viceroy. The local engine exercises real transactions separately. Neither suite measures hosted contention or qualifies a release.
+
+### Hosted timing review
+
+The [offline review](qualification/README.md) classifies the ten historical misses and pins the paired retest. It requires no hosted credentials.
