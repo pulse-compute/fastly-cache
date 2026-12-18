@@ -22,6 +22,23 @@ function run(cwd, cmd, ...args) {
     maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+if (env.PULSE_VICEROY_BIN) env.PULSE_VICEROY_BIN = fs.realpathSync(env.PULSE_VICEROY_BIN);
+
+function boundary(dir, builds) {
+  const source = join(import.meta.dirname, 'boundary');
+  for (const name of ['handler.ts', 'probe.cjs', 'host.cjs', 'cases.cjs', 'worker.cjs']) {
+    fs.copyFileSync(join(source, name), join(dir, name));
+  }
+  run(dir, process.execPath, '--no-global-search-paths', 'worker.cjs', output);
+  const report = join(output, 'boundary.json');
+  const { cases, wasm, recovery } = read(report);
+  for (const id of ['optional', 'required', 'cancel']) {
+    assert.equal(wasm[id], builds.find(b => b.example === id).wasm);
+  }
+  console.log('Passed', cases.length, 'boundary cases. Viceroy recovery', recovery.status);
+  return { report: hash(report), cases: cases.length, recovery: recovery.status };
+}
+
 function stage(dir) {
   const manifest = read(join(pack, 'pulse-release-manifest.json'));
   const catalog = join(pack, 'pulse-source-release-catalog.json');
@@ -201,6 +218,7 @@ try {
     (test.error ? receipt.rejections : receipt.builds).push(row);
   }
   fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
+  receipt.boundary = boundary(dir, receipt.builds);
   assert.deepEqual(verify(dir, receipt.packages), receipt.paths);
   assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
   receipt.status = 'passed';

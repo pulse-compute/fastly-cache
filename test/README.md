@@ -1,6 +1,6 @@
 # Installed Fastly Native consumer
 
-Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants and the exact Wasm import signatures without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
+Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants, Wasm import signatures, deadlines and ownership without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
 
 ## Prepare a trusted candidate
 
@@ -44,4 +44,23 @@ The [reviewed literals](admission.mjs) cover two distinct operation sets under `
 
 [The import check](wasm-imports.mjs) runs in a separate Node process with experimental Wasm type reflection. It compares module, name, kind, multiplicity, parameter types and result types with an independent table. The test also checks the manifest and replayed host audit against those observed signatures. The controls use different application source, so their embedded plan identities can differ.
 
-These checks cover compilation and admission. Runtime contention, cleanup and hosted qualification require separate tests.
+## Runtime boundary
+
+The same command runs [the boundary cases](boundary/cases.cjs) inside the temporary consumer, before the final package verification. The worker executes the optional, required and cancel binaries from the CLI and compares their hashes with the admission receipt. The [mock host](boundary/host.cjs) injects a monotonic clock and cache handles. It delegates other operations to the installed provider's test host. The report in `boundary.json` records the Wasm hashes, host calls, clock inputs in nanoseconds, select timeouts in milliseconds, deliveries and responses.
+
+Two additional test-only builds of [the handler](boundary/handler.ts) use a [separate reviewed grant](boundary/probe.cjs) for lookup, fill and cancel. They depend on internal test hooks in the packed provider. They reuse an otherwise idle counter to observe acceptance and closure without exporting tickets or claims. Both builds stay outside the npm package.
+
+- The lookup cutoff is the earlier of start + 150 ms and original request deadline − 250 ms. Dispatch spends that allowance. The driver floors the remaining wait to whole milliseconds, skips a sub-tick wait and refuses a second wait. An empty wake ends the wait. Readiness exactly at the cutoff is late.
+- A live soft timeout delivers once. Expiry or a failed or regressing clock suppresses late results and yields one 504. A synchronous host call can outlast the wait cap or even the request deadline. A successful publication may therefore coexist with a 504. The driver cannot interrupt the call or undo the write.
+- A miss carries a one-use reference across a backend await. A different key or a copy of its text leaves the original right intact. Fill and cancel consume it. The test checks generated driver order (revoke before dispose), closed guest state and the package's observed host calls separately. Explicit cancellation precedes the response. Normal disposal cancels and closes an unspent transaction after the response, even attempting close when cancellation fails.
+- The replay probe deliberately tries to settle an already consumed ticket inside a trusted test hook. Both plans reject it at stage 171. In this candidate the cache-only plan sends 500. The plan containing a fetch restores the original settlement's saved error state and sends the original result once. Neither replay path calls the backend. This HTTP difference is an observation about internal instrumentation. The contract under test is one accepted delivery at most.
+
+### Local trap recovery
+
+Set `PULSE_VICEROY_BIN` to a trusted Viceroy executable for a full run. The initial comparison used Viceroy 0.22.0 on Linux x64.
+
+```sh
+PULSE_VICEROY_BIN=/absolute/path/to/viceroy node test/installed.mjs "$work/pulse" "$work/with-recovery"
+```
+
+The injected trap leaves an acquired owner with no observed guest cancellation, close or send. A fresh instance can proceed. With Viceroy enabled, one local process also serves a trap (engine 500), a same-key fill (200) and a warm hit (200). Without the executable the receipt marks this local recovery check as skipped. A trap does not guarantee guest finalization. Local recovery leaves hosted recovery and contention unqualified.
