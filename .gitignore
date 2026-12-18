@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+*.wasm
+*.log
+coverage/
+.env
+.env.*
+.fastly/
+.pulse/
+dist/

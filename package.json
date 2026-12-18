@@ -1,0 +1,57 @@
+{
+  "name": "@pulse-compute/fastly-cache",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "description": "Bounded text cache transactions for Pulse Fastly Native",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pulse-compute/fastly-cache.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.14.0 || ^24.0.0"
+  },
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "index.d.ts",
+    "index.js",
+    "pulse.package.json",
+    "pulsewasm.manifest.cjs",
+    "builder.cjs",
+    "definitions.cjs",
+    "support.as.ts",
+    "runtime/*.as.ts"
+  ],
+  "pulse": {
+    "contract": "./pulse.package.json"
+  },
+  "pulsewasm": {
+    "manifest": "./pulsewasm.manifest.cjs"
+  },
+  "peerDependencies": {
+    "@pulse-compute/wasm-contracts": "*"
+  },
+  "peerDependenciesMeta": {
+    "@pulse-compute/wasm-contracts": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "test": "node --test test/package.test.mjs",
+    "test:contract": "node --test test/contract.test.mjs",
+    "check": "npm test && npm run test:contract"
+  }
+}

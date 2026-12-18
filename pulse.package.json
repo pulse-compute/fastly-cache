@@ -1,0 +1,54 @@
+{
+  "version": "pulse.package-contract.v1",
+  "kind": "pulse.package-contract",
+  "contractId": "pulse.fastly-cache",
+  "npmPackage": "@pulse-compute/fastly-cache",
+  "description": "Bounded text cache transactions for Pulse Fastly Native",
+  "authoring": {
+    "namespace": "cache",
+    "import": "@pulse-compute/fastly-cache",
+    "symbols": [
+      "lookup",
+      "fill",
+      "cancel"
+    ]
+  },
+  "ownership": {
+    "profileFragment": "cache",
+    "helperImports": [],
+    "reExportImports": []
+  },
+  "composition": {
+    "status": "unsupported",
+    "reasonCode": "PULSE_PACKAGE_COMPOSITION_HELPER_NOT_REALIZED"
+  },
+  "targets": {
+    "native": {
+      "status": "provider-dependent",
+      "realization": "canonical-package-lowering",
+      "lowerableSubpath": "@pulse-compute/fastly-cache",
+      "providerRequirements": [
+        "host.extension"
+      ]
+    },
+    "javascript": {
+      "status": "unsupported",
+      "realization": "none",
+      "reasonCode": "PULSE_HOST_EXTENSION_TARGET"
+    }
+  },
+  "lowering": {
+    "manifest": "./pulsewasm.manifest.cjs",
+    "trust": "build-dependency",
+    "canonicalOperationVersion": "pulse.canonical-package-operation.v1",
+    "bundleVersion": "pulse.package-lowering-bundle.v1",
+    "providerRequirementVersion": "pulse.provider-requirement-record.v1"
+  },
+  "conformance": {
+    "status": "not-realized"
+  },
+  "docs": {
+    "readme": "./README.md",
+    "contract": "./pulse.package.json"
+  }
+}

@@ -1,0 +1,36 @@
+name: Package checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+      - name: Install locked development dependencies
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Check package and TypeScript declarations
+        run: npm test
+      - name: Fetch the pinned Pulse contract
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: pulse-compute/pulse
+          ref: 4a799e9a660c4c9323f21adc54e1845c857d3154
+          path: .pulse
+          sparse-checkout: wasm/packages/contracts
+          persist-credentials: false
+      - name: Validate the packed consumer against Pulse
+        run: PULSE_SOURCE=.pulse npm run test:contract
