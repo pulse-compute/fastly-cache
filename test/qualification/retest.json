@@ -1,0 +1,81 @@
+{
+  "archive": {
+    "plan.json": "35325bf887a2dbacb8a12af71df5aba9ae11655f8d401e646ccd1f2edf574554",
+    "live3/measurements.json": "17d7753b3abe88a46f29010bcafac97c6cb31f5697de63bb1635022dbafbf671",
+    "live3/report.json": "b3d985a94bf8facf5884de487d0e09a125fb106b42189f5a36151e5d7b306bef",
+    "live3/identity.json": "06f543c8a365ea05d060a5efc3af37e841ac181aa1e2683365f487827b3806aa",
+    "live3/helpers.json": "d49b521688163135c2cf02cb42118ff42a52960c3e616928776457e85c05b90c"
+  },
+  "protocol": {
+    "measurement": "8ced9bfea5bff1d729bf087f8c77a4b9e546bc6b",
+    "replay": "6f8784dee95d82631f73441dcff0173cf02362f9",
+    "sites": [
+      "iad",
+      "lhr"
+    ],
+    "budgetsMs": [
+      2000,
+      1000
+    ],
+    "wait": {
+      "version": "bounded-wait.v1",
+      "capMs": 150,
+      "reserveMs": 250
+    },
+    "peakLagLimitMs": 25,
+    "trialsPerArm": 180,
+    "responsesPerArm": 1028
+  },
+  "historical": {
+    "pulse": "f7d9d65585d05dfb4c69a93d2caf193c35e17af2",
+    "version": "1.0.0-beta.11",
+    "pack": "bfb0acfb6e74566a1fc82fcf5cd3e3fd7d3ad1f07290117eb9159f332b66bb9c",
+    "fixture": {
+      "name": "@outside/bounded-cache-fixture",
+      "version": "37.4.2",
+      "file": "outside-bounded-cache-fixture-37.4.2.tgz",
+      "sha256": "3f93e63ee6e8d6d98511e7bed4e5a6c75c44de1e114d45f8475cdaaca52eed16"
+    },
+    "versions": {
+      "1000": {
+        "application": "14bcbca22b9840d228c088baf145c658cbc0c408b1bf1c55d78fed4c17d7d58a",
+        "probe": "08fff5bddff2b5880869f185d77fdfeeaf2453cc3924e23f64a0a9eb058bbd8b",
+        "probeSource": "538b9f23718e16e59fb36b5e3acb335030121340fd02857da74b91cbfff47053"
+      },
+      "2000": {
+        "application": "40b22873b41032c10eb60872f5200147f7dfb7027ae62fdb87339bbb9c912ca4",
+        "probe": "ad31bde1c9c746027afd8bac9cbbf0301f514425fa209294af6a523a74d1115e",
+        "probeSource": "669ebcc5652d8ca5094fd7827e4550f68c366b199fe046becd0c224215dacfca"
+      }
+    },
+    "helpers": {
+      "origin": "8f7f2d9111e607ecf2d98db6df7cbf1a0b1b1a01b2c78763c9f5bef40be6d109",
+      "driver": "e155529db428d0f53796715eb75d63d0b5d3e39284ed244ad47bf32b3a74c3c0"
+    },
+    "grant": "729bc1039ee99e77225902242cbdfb1d1a04ad7b5bf2611918dfd0d2cdfdc63f",
+    "receipt": "647698c386b02b312d523a4cd28e01448d3bd12524f98714573cfd7c220c40ed"
+  },
+  "standalone": {
+    "package": "@pulse-compute/fastly-cache@0.0.0-dev.0",
+    "pulse": "fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62",
+    "cache": "7f4e299a5fe6550d06e5c8a1fdd1e8295a3c9306",
+    "pack": "e81c4619469056fad54f1572c088e5e8b131730c3e65e20ec31c6e633b900ea2",
+    "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8",
+    "versions": {
+      "1000": {
+        "application": "917e0bb3d58a339681d51ea0948139ea563d28e4def57b7a54507984aa1a297b",
+        "probe": "5ab226a25ac4c19f766397194c95073f4cb1c4bb04ab834427608a3854220ebe",
+        "probeSource": "bf03ba20e0f25e647151d9083b4e083a724ea9f7bf58dec0781d5386764e480d",
+        "config": "98b296b9df86c72eb4be93d4d647a1f745440c0d0be404cf0b104b504d69c70e"
+      },
+      "2000": {
+        "application": "4be99c3b86fd14fae301dab8119ab4b09b1fe41b508126cb07c0948de9e8d6ce",
+        "probe": "b2b7d5f0fa60e92ad74f1cfe1be53da538331fbefc0a84b5024e0c33af61b0a1",
+        "probeSource": "2a9f5a04fc9d7760e700e8096fbafd03ea1db22c37546640da8aec7efa127d6b",
+        "config": "5da1b3b64360e16c6002b7fbaa8ecd754af54404401521c0c50f7b4da9f629c0"
+      }
+    },
+    "tarball": "3c578d58e7a0baf9564194e4d589d888535ca05cf94b300f57773f3dbc1cbecb",
+    "handler": "890c639d8f359fab1f67ac914466cdb58e0afe76747464c644115ce1fd38964f"
+  }
+}
