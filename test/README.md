@@ -1,5 +1,7 @@
 # Installed Fastly Native consumer
 
+For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
+
 Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants, Wasm import signatures, deadlines and ownership without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
 
 ## Prepare a trusted candidate

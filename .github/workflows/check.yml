@@ -24,6 +24,8 @@ jobs:
         run: npm ci --ignore-scripts --no-fund --no-audit
       - name: Check package and TypeScript declarations
         run: npm test
+      - name: Check offline cache qualification policy
+        run: node --test test/qualification/review.test.cjs test/qualification/fcq-00/verify.test.cjs
       - name: Fetch the pinned Pulse contract
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:

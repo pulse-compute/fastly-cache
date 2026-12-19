@@ -1,0 +1,94 @@
+{
+  "schema": "fastly-cache.fcq-00.v1",
+  "retestSha256": "34dae01b258e1534f3f4c469e290ac27cbaecf01ad15f946f61524566fc42a8c",
+  "oracleSha256": "de06e6f021d9ba020f92a902e4c00e9faa8cb68253b5ea7e3661ee8354c45e79",
+  "inputs": {
+    "RC2-06-Evidence.zip": "7916b8e4512e3ce816a7447cc82647805a0baa8339c7a6349209701502121219",
+    "RC2-B3-Evidence.zip": "102617884e69fe4d61a56ef23dbf9a20d41a1916847588d00e5bb926717ce8d3"
+  },
+  "pulseTree": "82ee85f499d668174a7dba9cd7a7dd0dee31cfbc",
+  "cacheTree": "d2cc2910e35337ae4c6aaf8f787e740e34ef8efa",
+  "candidate": {
+    "pulse": "acc87dcc2e4b86423fcb263f5d349ed7afc14f3a",
+    "cache": "6c0a729c189100e7f3d35b18074a8ce8e681de4e",
+    "pack": "be66e6a58ca5a3b7d162d38c593ed0a3afe8fabeacb6c60397d0cbcc8653fc61",
+    "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8",
+    "wait": {
+      "version": "bounded-wait.v1",
+      "capMs": 150,
+      "reserveMs": 250
+    },
+    "versions": {
+      "1000": {
+        "application": "917e0bb3d58a339681d51ea0948139ea563d28e4def57b7a54507984aa1a297b",
+        "probe": "5ab226a25ac4c19f766397194c95073f4cb1c4bb04ab834427608a3854220ebe",
+        "probeSource": "bf03ba20e0f25e647151d9083b4e083a724ea9f7bf58dec0781d5386764e480d",
+        "config": "98b296b9df86c72eb4be93d4d647a1f745440c0d0be404cf0b104b504d69c70e"
+      },
+      "2000": {
+        "application": "4be99c3b86fd14fae301dab8119ab4b09b1fe41b508126cb07c0948de9e8d6ce",
+        "probe": "b2b7d5f0fa60e92ad74f1cfe1be53da538331fbefc0a84b5024e0c33af61b0a1",
+        "probeSource": "2a9f5a04fc9d7760e700e8096fbafd03ea1db22c37546640da8aec7efa127d6b",
+        "config": "5da1b3b64360e16c6002b7fbaa8ecd754af54404401521c0c50f7b4da9f629c0"
+      }
+    },
+    "tarball": "3c578d58e7a0baf9564194e4d589d888535ca05cf94b300f57773f3dbc1cbecb",
+    "handler": "890c639d8f359fab1f67ac914466cdb58e0afe76747464c644115ce1fd38964f"
+  },
+  "catalog": "b69917060c865b3eed84e0ab6fceddfb2e9e8a7cba9d5b88c4f1a46057252a9a",
+  "receipt": "9e76aeceecdeeffd96ccb1c53fde10b194f50f3d84796ee668acee93f8dc2afd",
+  "lock": "0a1dd90b56941eeda71ea12f30334d57d04c7a8d9c7e1ac8464c8312bb488a29",
+  "manifests": {
+    "1000": "613ab211c0ad131dc95d130dee4cad3ef5e0f9aa89bf650ea1c56baedc49aff4",
+    "2000": "c072d43c86901fb5c9e1c0ce12af4027864ca5ef836c2d4a85ffbe97944fe423"
+  },
+  "acceptance": {
+    "arms": [
+      "historical",
+      "standalone"
+    ],
+    "roles": [
+      "bounded",
+      "probe"
+    ],
+    "modes": [
+      "prompt",
+      "slow",
+      "4028",
+      "cancel",
+      "interrupt"
+    ],
+    "readiness": {
+      "pingAttempts": 20,
+      "directBatches": 4,
+      "conditioningWaves": 6,
+      "consecutiveBatches": 2,
+      "maxBatches": 8,
+      "denialsPerBatch": 12,
+      "admissionChecks": 6
+    },
+    "holdsMs": {
+      "prompt": 40,
+      "slow": 700
+    },
+    "perCell": {
+      "policy": 25,
+      "repeatsPerModeAndRole": 2,
+      "passed": 45,
+      "responses": 257
+    },
+    "perArm": {
+      "passed": 180,
+      "responses": 1028,
+      "current": 1028,
+      "rechecks": 824,
+      "reads": 168,
+      "confirmedProbeRevocations": 8,
+      "confirmedSlowProbeDrops": 88
+    },
+    "measuredRetries": 0,
+    "pooling": false,
+    "diagnosticsScored": false,
+    "requireCompleteEvidence": true
+  }
+}
