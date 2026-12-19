@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cache } from './admission.mjs';
 
+const excluded = [cache, '@outside/bounded-cache-fixture'];
 const release = [
   'assets', 'cli', 'crypto', 'entities', 'grip', 'jwt', 'mcp', 'provider-fastly', 'provider-node',
   'pulse', 'runtime', 's3', 'wasm-build-support', 'wasm-compiler', 'wasm-contracts', 'wasm-guest-link',
@@ -20,18 +21,31 @@ export function checkRelease(packages) {
 export function checkDependencies(pkg) {
   for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies']) {
     for (const [name, spec] of Object.entries(pkg[field] ?? {})) {
-      assert(name !== cache && spec !== 'npm:' + cache && !spec.startsWith('npm:' + cache + '@'),
-        pkg.name + ' references cache in ' + field);
+      const target = spec.trim();
+      for (const id of excluded) {
+        assert(name !== id && target !== 'npm:' + id && !target.startsWith('npm:' + id + '@'),
+          pkg.name + ' references cache in ' + field + ': ' + id);
+      }
     }
   }
   for (const field of ['bundledDependencies', 'bundleDependencies']) {
-    assert(!Array.isArray(pkg[field]) || !pkg[field].includes(cache), pkg.name + ' bundles cache');
+    assert(!Array.isArray(pkg[field]) || !pkg[field].some(id => excluded.includes(id)), pkg.name + ' bundles cache');
+  }
+}
+
+// Equality alone misses a dependency present in both consumers.
+export function checkCacheFreeLock(packages) {
+  for (const [path, entry] of Object.entries(packages)) {
+    const installed = path.split('node_modules/').at(-1);
+    assert(!excluded.includes(installed) && !excluded.includes(entry.name),
+      'unexpected cache package at ' + path);
   }
 }
 
 function checkLocks(output) {
   const bare = read(output, 'absent-lock.json').packages;
   const installed = read(output, 'package-lock.json').packages;
+  checkCacheFreeLock(bare);
   const key = 'node_modules/' + cache;
   assert(!bare[key] && installed[key]);
   assert.equal(installed[key].resolved, installed[''].dependencies[cache]);
