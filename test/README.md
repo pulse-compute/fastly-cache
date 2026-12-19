@@ -31,6 +31,27 @@ If the Pulse pack already exists, run just the last command with that directory 
 - Resolve contracts from the installed cache builder and the compiler from the installed CLI. Build each example from a clean output directory with a 1,000 ms request budget. The examples are copied from this checkout because they are excluded from the tarball.
 - Verify each Wasm module and replay its CLI report. The receipt records package hashes, resolver paths, build results and rejected cases. Each case retains its handler, config and either a diagnostic or the binary, manifest, imports and report.
 
+## Bounded cache decision · 19 December 2026
+
+**Proceed with cache-free Pulse RC.2 work. Keep hosted cache support and publication on hold.**
+The [frozen candidate](qualification/fcq-00/README.md) at Pulse `acc87dcc` had 20 release packages.
+Installing the extension left the control handler unchanged at 24,463 Wasm bytes, 12 imports
+and zero cache grants. Repeat the isolation check below when the candidate changes.
+
+Keep the 150 ms wait and 250 ms reserve. A follower that times out drops its waiter.
+Optional data can be omitted. A required value remains unavailable (503). Neither outcome
+authorizes a second fill or proves a policy denial.
+
+- FCQ-03H's fresh hosted deployment matched application behavior in 18 of 24 trials.
+  Four trials had follower timeouts. Two failed on the owner or before lookup. No revoked
+  reader received protected bytes. These diagnostic counts do not measure production frequency.
+- FCQ-03I recovered a 225 ms owner delay locally with a 300 ms cap. Both caps expired at
+  400 ms. No hosted comparison ran. Keep the diagnostic archived.
+- Reopen tuning for a concrete workload with measured follower expiry and a latency budget,
+  or when hosted support becomes a release requirement. Retain the paired qualification
+  criteria for any support claim. Escalate disclosure, duplicate fills, late acquisition
+  or broken cleanup independently of tuning.
+
 ## Cache-free isolation
 
 The full run includes this check. To compare two trusted Pulse packs independently of the transaction tests, run from this repository with fresh output directories.
