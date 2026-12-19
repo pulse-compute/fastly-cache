@@ -1,0 +1,78 @@
+{
+  "schema": "fcq-01",
+  "scored": false,
+  "freeze": "7c32d13b125131feb6bf9edb30d6f93ceb2ac50b7bf16e80fec0d840829d719f",
+  "compiler": "0.28.18",
+  "fields": [
+    "budgetMs",
+    "dispatch",
+    "cutoffNs",
+    "observed",
+    "readiness",
+    "acknowledged",
+    "ackEnd",
+    "enter",
+    "granted",
+    "selectStart",
+    "wake",
+    "selectStatus",
+    "selected",
+    "decision",
+    "releaseStart",
+    "releaseAt",
+    "transfer",
+    "releaseStatus",
+    "cleanupAt",
+    "cleanupFailed",
+    "settled",
+    "delivered",
+    "phaseInitial",
+    "phaseAuthorized",
+    "phaseValue",
+    "phaseHeaders",
+    "phaseBody",
+    "phaseVerify",
+    "phaseVerified",
+    "phaseInsert",
+    "phaseClosed",
+    "handoff"
+  ],
+  "builds": [
+    {
+      "id": "historical-1000",
+      "arm": "historical",
+      "budget": 1000,
+      "grant": "729bc1039ee99e77225902242cbdfb1d1a04ad7b5bf2611918dfd0d2cdfdc63f",
+      "parent": "538b9f23718e16e59fb36b5e3acb335030121340fd02857da74b91cbfff47053",
+      "source": "0bd01abd9711394839ce0922291aa86e09fc2adb0a0a313c52468f19fdbf2532",
+      "wasm": "8b01c038542838219df11c3c4a64e8c377f5f7bc0f21dcdd7440dc3831dd003d"
+    },
+    {
+      "id": "historical-2000",
+      "arm": "historical",
+      "budget": 2000,
+      "grant": "729bc1039ee99e77225902242cbdfb1d1a04ad7b5bf2611918dfd0d2cdfdc63f",
+      "parent": "669ebcc5652d8ca5094fd7827e4550f68c366b199fe046becd0c224215dacfca",
+      "source": "b509d47a8f88e1ca05ead0e7f72056bb8d3a4f6912a8df7f95ab39c047d7e2c1",
+      "wasm": "bd346064bb0f083ba47b9d47b12927b1b963e18f40ea69be8a62466339e5f5be"
+    },
+    {
+      "id": "standalone-1000",
+      "arm": "standalone",
+      "budget": 1000,
+      "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8",
+      "parent": "bf03ba20e0f25e647151d9083b4e083a724ea9f7bf58dec0781d5386764e480d",
+      "source": "20d29db5d1ef86b0239431b8a28c189252c0a4f273f93b1323a39e11e4deb5bf",
+      "wasm": "9badfaa2add3ed73b95574ef70a28e877e2f320eecca1490616676b6c2338663"
+    },
+    {
+      "id": "standalone-2000",
+      "arm": "standalone",
+      "budget": 2000,
+      "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8",
+      "parent": "2a9f5a04fc9d7760e700e8096fbafd03ea1db22c37546640da8aec7efa127d6b",
+      "source": "fb5a9df417199c754d7452100f83c79bf943aa207b7b782dffd7e15829d77dc4",
+      "wasm": "fda00204d625f37243561a6256e7e71bb2b3a2270aa4a8cc9c9d9c8629c629f3"
+    }
+  ]
+}
