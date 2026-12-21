@@ -11,8 +11,9 @@ import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve, sep } from 'node:path';
 
 const isolationOnly = process.argv[4] === '--isolation-only';
-assert.equal(process.argv.length, isolationOnly ? 5 : 4,
-  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only]');
+const requiredRead = process.argv[4] === '--required-read';
+assert.equal(process.argv.length, isolationOnly || requiredRead ? 5 : 4,
+  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read]');
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
@@ -27,6 +28,26 @@ function run(cwd, cmd, ...args) {
 }
 
 if (env.PULSE_VICEROY_BIN) env.PULSE_VICEROY_BIN = fs.realpathSync(env.PULSE_VICEROY_BIN);
+
+// FC-R3 requires the opt-in provider. Keep earlier candidate controls usable.
+function requiredOrigin(dir) {
+  const script = (file, ...args) => run(dir, process.execPath, '--no-global-search-paths',
+    join(import.meta.dirname, 'boundary', file + '.mjs'), ...args);
+  const guest = join(temp, 'required-origin');
+  const deterministic = JSON.parse(script('build-read', dir, guest));
+  const evidence = JSON.parse(script('required-read', guest));
+  assert.equal(evidence.wasm, deterministic.wasm);
+  const report = join(output, 'required-origin.json');
+  write(report, evidence);
+  const result = { deterministic, report: hash(report), scenarios: evidence.scenarios, loopback: null };
+  if (env.PULSE_VICEROY_BIN) {
+    const local = join(temp, 'loopback');
+    const binary = JSON.parse(script('build-read', dir, local, 'loopback'));
+    const rows = script('loopback-read', local).trim().split('\n').map(line => JSON.parse(line));
+    result.loopback = { binary, rows };
+  }
+  return result;
+}
 
 function boundary(dir, builds) {
   const source = join(import.meta.dirname, 'boundary');
@@ -282,6 +303,7 @@ try {
   if (!isolationOnly) {
     fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
     receipt.boundary = boundary(dir, receipt.builds);
+    if (requiredRead) receipt.requiredOrigin = requiredOrigin(dir);
     receipt.transactions = transactions(dir, receipt.builds);
     assert.notEqual(receipt.builds[0].wasm, receipt.builds[1].wasm, 'Expected distinct handlers');
   }

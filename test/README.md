@@ -3,7 +3,7 @@
 For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
 Use [FCQ-01 diagnostics](qualification/fcq-01/README.md) to inspect wait, release and delivery timing in a separate local build.
 See [FCQ-02](qualification/fcq-02/README.md) for the six-service transaction rehearsal and hosted QA procedure.
-For FC-R2, see the [required-read contract](required-read.md). Its reference cases run in `npm test`. Current examples and the hosted hold remain unchanged.
+For FC-R2, see the [required-read contract](required-read.md). Its reference cases run in `npm test`. FC-R3 adds an opt-in installed example. The original controls and hosted hold remain unchanged.
 
 Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants, Wasm import signatures, deadlines and ownership without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
 
@@ -31,6 +31,33 @@ If the Pulse pack already exists, run just the last command with that directory 
 - Pack this repository and install every Pulse tarball, including the contracts peer, in a new temporary project. npm overrides keep transitive references on those exact files. Reject extra Pulse installations, symlinks, mismatched versions, or any change to installed package bytes before or after the builds.
 - Resolve contracts from the installed cache builder and the compiler from the installed CLI. Build each example from a clean output directory with a 1,000 ms request budget. The examples are copied from this checkout because they are excluded from the tarball.
 - Verify each Wasm module and replay its CLI report. The receipt records package hashes, resolver paths, build results and rejected cases. Each case retains its handler, config and either a diagnostic or the binary, manifest, imports and report.
+
+## FC-R3 · One verified origin read
+
+Use the trusted candidate procedure above with [Pulse #689](https://github.com/pulse-compute/pulse/pull/689) at `c25375e420e573744516daf61630b3bb16eb3348` or a compatible provider. Replace its final command with the following one. Set `PULSE_VICEROY_BIN` to a local Viceroy executable before running to include real loopback transactions. Leave it unset for the deterministic suite.
+
+```sh
+node test/installed.mjs "$work/pulse" "$work/results" --required-read
+```
+
+The [opt-in consumer](../examples/required-origin.ts) shares one guarded S3 `getText` across an owner miss, a cache bypass and a live waiter timeout or skip. A waiter never fills. The public fixture requires the exact eight bytes of a single immutable revision, uses synthetic admission and capacity values, and checks the winning revision again before disclosure. A failed insert can leave publication uncertain. The reader may still serve the verified origin value after the final check. The strict and optional controls keep their existing behavior.
+
+The [build](boundary/build-read.mjs) keeps the 150 ms wait cap, 250 ms reserve and 20 s request deadline. It uses a 200 ms origin timeout, 20 ms verification, 60 ms final checks, 20 ms response and 50 ms extra for owner settlement. These are test allocations. Measure route costs and enforce capacity before adoption. With this profile, a non-owner with exactly 300 ms left must stop. One nanosecond more can admit a GET. Signing spends the same origin timeout.
+
+- `required-origin.json` records raw host events and timings from real Wasm with simulated stores, time and transport. The suite checks the [FC-R2 decisions](required-read.mjs) against actual send attempts, path, mutation order, status, body and completion. Clock samples use nanoseconds and select ticks use milliseconds. The six original time cases should return 200, 200, 503, 503, 503 and 504, with one GET in each of the first two. One owner and 32 independent timeout invocations model the 33 GET upper bound and one fill. These calls run separately.
+- `receipt.json` records the module hashes and optional loopback results under `requiredOrigin`. Viceroy runs with a 1,500 ms origin timeout so the fixture can hold the owner past the waiter cutoff. The server counts signed HTTP requests for a delayed owner with two followers, an invalid owner result followed by recovery, and an early handoff. Each case ends with a warm probe requiring zero additional GETs.
+
+For focused development with an existing clean, independently installed consumer, run the following commands from this checkout with a new temporary directory. The driver links only that consumer's installed dependencies. Do not use a workspace installation.
+
+```sh
+run=$(mktemp -d)
+node test/boundary/build-read.mjs "$CONSUMER" "$run/deterministic"
+node test/boundary/required-read.mjs "$run/deterministic" > "$run/required-origin.json"
+node test/boundary/build-read.mjs "$CONSUMER" "$run/local" loopback
+node test/boundary/loopback-read.mjs "$run/local"
+```
+
+This is local qualification only. Hosted capacity, cancellation and per-application integration remain open.
 
 ## Bounded cache decision · 19 December 2026
 
