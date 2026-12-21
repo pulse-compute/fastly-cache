@@ -14,11 +14,14 @@ module.exports = function check(wasm, test) {
   function event(name) {
     events.push(name);
     if (name === test.block) now += test.delay;
-    return Number(name === test.fail);
+    const status = Number(name === test.fail);
+    test.origin?.record(name, now, status);
+    return status;
   }
   const run = () => execute(wasm, {
     request: { path },
     fixtures: { 'https://origin.test/value': { body: 'Featured' } },
+    ...test.origin?.options,
     monotonicClock() {
       const phase = events.at(-1) ?? (requestRead ? 'request' : 'initial');
       if (test.clockError === phase) {
@@ -32,14 +35,17 @@ module.exports = function check(wasm, test) {
         requestRead = true;
         now += prior;
       }
+      if (test.origin) now += test.origin.after(module, name);
       if (module === 'fastly_http_req' && name === 'send_async') {
-        assert(owner && acquired, 'backend await must run while holding the claim');
+        if (!test.origin) assert(owner && acquired, 'backend await must run while holding the claim');
+        else assert(!pending && owner === acquired);
         event('fetch');
       }
     },
     attachReturningHost(host) {
       const { imports, view, writeU32, readUtf8, alloc, bodies, bodyBytes } = host;
       trace = host.trace;
+      test.origin?.attach(host, () => now);
       function consume(h) {
         assert.equal(h, 910);
         assert(pending);
@@ -69,8 +75,8 @@ module.exports = function check(wasm, test) {
         },
         get_state(h, out) {
           transaction(h);
-          owner = !test.hit;
-          writeU32(out, owner ? 8 : 3);
+          owner = !test.hit && !test.bypass;
+          writeU32(out, owner ? 8 : test.bypass ? 0 : 3);
           return event('state');
         },
         get_length(h, out) {
@@ -83,7 +89,7 @@ module.exports = function check(wasm, test) {
           transaction(h);
           assert(test.hit && !owner);
           body = alloc('body');
-          bodies.set(body, { bytes: Buffer.from('Featured'), writes: [], readOffset: 0, fixture: {} });
+          bodies.set(body, { bytes: Buffer.from(test.hitText ?? 'Featured'), writes: [], readOffset: 0, fixture: {} });
           writeU32(out, body);
           return event('body');
         },
@@ -173,6 +179,7 @@ module.exports = function check(wasm, test) {
     row.fetches = result.outboundRequests.length;
     row.expired = x.pulse_fastly_request_expired();
     row.cleanupFailed = x.pulse_fastly_returning_cleanup_failed();
+    if (test.origin) test.origin.observe(result, events, ticks);
     assert.deepEqual([row.status, row.body], [test.status ?? 200, test.body]);
     assert.equal(row.fetches, test.fetches ?? 0);
     assert.equal(row.expired, Number(test.status === 504));
