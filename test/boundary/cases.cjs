@@ -15,26 +15,31 @@ const gateway = 'Gateway Timeout';
 const cases = [];
 function add(name, events, body, options = {}) {
   cases.push({ name, guest: 'probe', events, body, lookups: 1, mutations: 0,
-    ticks: events.includes('select') ? (options.guest === 'required' ? 400 : 150) : undefined, ...options });
+    ticks: events.includes('select') ? (options.guest === 'required' ? 1000 : 150) : undefined, ...options });
 }
 
-// The two CLI builds share a request deadline and reserve, with distinct caps.
+// The required reader uses a 4 s request budget. Both profiles reserve 250 ms.
 add('optional skip', '', 'Home', { guest: 'optional', prior: 750 * ms });
-add('required skip', '', 'Unavailable', { guest: 'required', prior: 750 * ms, status: 503 });
+add('required skip', '', 'Unavailable', { guest: 'required', prior: 3750 * ms, status: 503 });
 add('optional timeout', drop, 'Home', { guest: 'optional', ...timeout });
-add('required timeout', drop, 'Unavailable', { guest: 'required', noReady: true, wake: 400 * ms, status: 503 });
+add('required timeout', drop, 'Unavailable', { guest: 'required', noReady: true, wake: 1000 * ms, status: 503 });
 add('optional cutoff', drop, 'Home', { guest: 'optional', wake: 150 * ms });
 add('required after optional cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 225 * ms });
-add('required just before cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 400 * ms - 1 });
-add('required at cutoff', drop, 'Unavailable', { guest: 'required', wake: 400 * ms, status: 503 });
-add('required after cutoff', drop, 'Unavailable', { guest: 'required', wake: 400 * ms + 1, status: 503 });
+add('required at old cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 400 * ms });
+add('required delayed sibling', hit, 'Featured', { guest: 'required', hit: true, wake: 755627800 });
+add('required shortened allowance', drop, 'Unavailable', {
+  guest: 'required', prior: 3000 * ms, ticks: 750, wake: 750 * ms, status: 503
+});
+add('required just before cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 1000 * ms - 1 });
+add('required at cutoff', drop, 'Unavailable', { guest: 'required', wake: 1000 * ms, status: 503 });
+add('required after cutoff', drop, 'Unavailable', { guest: 'required', wake: 1000 * ms + 1, status: 503 });
 add('required reserve and dispatch', drop, 'Unavailable', {
-  guest: 'required', prior: 400 * ms, dispatch: 40 * ms + 1, ticks: 309, wake: 310 * ms - 1, status: 503
+  guest: 'required', prior: 3400 * ms, dispatch: 40 * ms + 1, ticks: 309, wake: 310 * ms - 1, status: 503
 });
 add('optional fill', filled, 'Home / Featured', { guest: 'optional' });
 add('required hit', hit, 'Featured', { guest: 'required', hit: true });
 add('explicit cancel', cancelled, 'cancelled', { guest: 'cancel' });
-add('required hard expiry', drop, gateway, { guest: 'required', ...hard, wake: 1000 * ms });
+add('required hard expiry', drop, gateway, { guest: 'required', ...hard, wake: 4000 * ms });
 
 // Original deadline 1000 ms, reserve 250 ms. Dispatch spends the same
 // allowance as select. Sub-millisecond waits cannot safely be rounded up.

@@ -59,7 +59,7 @@ test('both examples lower with only the two referenced operations', () => {
     assert.deepEqual(result.diagnostics, []);
     const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
     assert.deepEqual(verified.map(a => a.data.operation), ['lookup', 'fill']);
-    assert.equal(verified[0].data.definition.wait.capMs, example === 'required' ? 400 : 150);
+    assert.equal(verified[0].data.definition.wait.capMs, example === 'required' ? 1000 : 150);
     host.returning.checkSet(verified.map(a => a.data));
     host.returning.checkPackageEffects(result.canonicalEffects, verified);
     assert.deepEqual(result.canonicalEffects.map(e => e.operation), ['lookup', 'fill']);

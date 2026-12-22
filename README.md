@@ -2,7 +2,7 @@
 
 `@pulse-compute/fastly-cache` lets a Pulse Fastly Native handler look up a small UTF-8 value and take responsibility for a cache fill on a miss. Other requests for the same key can wait for the result within a bounded time. The handler decides what to send to the client.
 
-**Experimental · unpublished.** This repository is public. The package is marked private to prevent accidental npm publication. Pulse 1.0.0-rc.1 lacks the required returning extension. No released version is qualified for this package yet.
+**RC.2 candidate · unpublished.** The candidate targets Pulse 1.0.0-rc.2. Keep the package private until release approval.
 
 ## Reading a public revision
 
@@ -35,11 +35,13 @@ Choose one profile for a compiled application. The named import fixes the wait a
 | Call | Readiness cap | Continuation reserve | Example on timeout or skip |
 | --- | ---: | ---: | --- |
 | `lookup(ctx, key)` | 150 ms | 250 ms | [Omit the highlight](examples/optional.ts) |
-| `lookupRequired(ctx, key)` | 400 ms | 250 ms | [Return 503](examples/required.ts) |
+| `lookupRequired(ctx, key)` | 1,000 ms | 250 ms | [Return 503](examples/required.ts) |
 
 Both calls use the same transaction, claim type and result union. The handler chooses the response. Neither call retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
 
-To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 400 ms lookup with both fill and cancel uses `890ebb38d00213242457f4fce521eb50a1c77b56f5cee482dc5c62bf4a29d347`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing 150 ms grants are unchanged. Calls to both profiles in one build conflict because both supply the same Pulse operation.
+For a protected reader, set `fastly.maxDurationMs` to 4000 and allow the service to become ready before a burst. With just one second left at dispatch the maximum wait falls to 750 ms. A longer wait can keep followers on a single fill when the owner must recheck access. It can also add up to 600 ms of delay on a slow miss compared with the previous 400 ms profile.
+
+To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 1,000 ms lookup with both fill and cancel uses `e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing 150 ms grants are unchanged. Calls to both profiles in one build conflict because both supply the same Pulse operation.
 
 ## Ownership and limits
 
@@ -77,15 +79,15 @@ git -C ../pulse-cache-check checkout --detach 4a799e9a660c4c9323f21adc54e1845c85
 PULSE_SOURCE=../pulse-cache-check npm run test:contract
 ```
 
-The check packs this repository, installs the tarball offline in a temporary consumer, and links the source checkout's contracts package. It validates generated contributions, claim dependencies, runtime digests and the wait protocol. The optional peer entry leaves toolchain selection to the developer while the public version range is undecided. A passing contract check establishes neither a complete Native build nor a provider grant.
+The check packs this repository, installs the tarball offline in a temporary consumer, and links the source checkout's contracts package. It validates generated contributions, claim dependencies, runtime digests and the wait protocol. The optional contracts peer is pinned to the candidate used for qualification. A passing contract check establishes neither a complete Native build nor a provider grant.
 
 ## Qualification
 
 The starting point is Pulse's [bounded cache experiment](https://github.com/pulse-compute/pulse/tree/4a799e9a660c4c9323f21adc54e1845c857d3154/wasm/test/fixtures/returning-cache-bounded) and its [shared implementation](https://github.com/pulse-compute/pulse/tree/4a799e9a660c4c9323f21adc54e1845c857d3154/wasm/test/fixtures/returning-cache). The standalone package has its own identity, `pulse.fastly-cache`, and implementation digests. An earlier fixture grant cannot authorize it.
 
-The [upstream hosted review](https://github.com/pulse-compute/pulse/pull/678) recorded 170 of 180 passing trials for the fixture. Ten timing cases remain unresolved. This repository has no hosted qualification yet.
+The [upstream hosted review](https://github.com/pulse-compute/pulse/pull/678) recorded 170 of 180 passing trials for the fixture. Ten timing cases remain unresolved. The protected-reader qualification below uses the standalone package.
 
-Before release, review the exact package and grant against a packed Pulse candidate, compile the examples, audit the emitted Wasm imports, exercise contention and cleanup locally, and repeat the paired hosted schedule. Pin the compatible peer range before enabling publication.
+FC-RC2-04 exercised the 1,000 ms required wait at two sites with a 250 ms reserve. All 92 cases at a 4 s request budget passed. At 2 s a slow owner expired and a warm request refilled. Both outcomes inform the recommended budget. The protected reader rechecks authorization before both fill and hit delivery. See the [installed consumer checks](test/README.md) for package verification.
 
 ## License
 

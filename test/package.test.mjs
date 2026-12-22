@@ -36,7 +36,7 @@ test('JavaScript fails closed for every operation', () => {
 test('the asynchronous lookup owns a bounded wait and only misses carry a claim', () => {
   const { lookup, fill, cancel } = definitions;
   assert.deepEqual(lookup.wait, { version: 'bounded-wait.v1', capMs: 150, reserveMs: 250 });
-  assert.deepEqual(definitions.lookupRequired, { ...lookup, wait: { ...lookup.wait, capMs: 400 } });
+  assert.deepEqual(definitions.lookupRequired, { ...lookup, wait: { ...lookup.wait, capMs: 1000 } });
   assert.equal(lookup.imports[0].name, 'transaction_lookup_async');
   assert.deepEqual(lookup.variants.map(v => v.status), ['hit', 'miss', 'bypass', 'error', 'timeout', 'skipped']);
   assert.deepEqual(lookup.variants.filter(v => v.fields.some(f => f.name === 'claim')).map(v => v.status), ['miss']);

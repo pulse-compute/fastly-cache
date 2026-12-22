@@ -23,10 +23,13 @@ const plain = "export default async function handler(ctx){return ctx.text('plain
 const binding = 'PULSE_HOST_EXTENSION_BINDING';
 export const cases = [
   { id: 'optional', source: optional, mode: 'fill', pin: grant },
-  { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 400 },
+  { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 1000, budget: 4000 },
   { id: 'cancel', source: cancel, mode: 'cancel', pin: cancelGrant },
   { id: 'plain', source: plain, mode: 'plain' },
   { id: 'unused', source: "import {lookup, lookupRequired, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
+  // A grant for the prior 400 ms contract must not admit the 1000 ms wait.
+  { id: 'required-previous-pin', source: required, budget: 4000,
+    pin: 'e156d93e9078f1338cc827687b79220cda852c1692b1ca8ba65f9c4fc8a24695', error: binding },
   { id: 'required-short-pin', source: required, pin: grant, error: binding },
   { id: 'optional-long-pin', source: optional, pin: requiredGrant, error: binding },
   { id: 'missing', source: optional, error: binding },
@@ -38,6 +41,7 @@ export const cases = [
 ];
 
 export function checkAdmission(test, manifest, report, imports, installedHash) {
+  assert.equal(manifest.bindings.maxDurationMs, test.budget ?? 1000);
   const ext = manifest.hostExtensions;
   if (test.mode === 'plain') {
     assert.equal(ext, undefined);

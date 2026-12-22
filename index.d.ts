@@ -8,7 +8,7 @@ type Failure = { status: 'error', code: 'key' | 'ttl' | 'utf8' | 'claim' | 'budg
 export function lookup(ctx: object, key: string): Promise<
   { status: 'hit', text: string } | { status: 'miss', claim: Claim } |
   { status: 'timeout' } | { status: 'skipped' } | Bypass | Failure>;
-/** Up to 400 ms of readiness waiting, with the same reserve and result contract. */
+/** Up to 1000 ms of readiness waiting, with the same reserve and result contract. */
 export const lookupRequired: typeof lookup;
 export function fill(ctx: object, key: string, claim: Claim, text: string, ttlSeconds: number):
   Promise<{ status: 'filled' } | Bypass | Failure>;
