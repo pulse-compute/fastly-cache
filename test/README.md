@@ -4,6 +4,8 @@ Start with the [FC-G0 decision table](qualification/support.md) for ownership, a
 
 For the merged Pulse deadline fix, use the [FC-G1 pack and offline replay](qualification/fc-g1/README.md). Its pins are separate from the original FCQ-00 freeze.
 
+Use the [FC-G2 two-reader regression](qualification/fc-g2/README.md) to compare a delayed owner with the cache-disabled control. The local test reproduces the strict availability failure without changing the hosted score.
+
 For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
 Use [FCQ-01 diagnostics](qualification/fcq-01/README.md) to inspect wait, release and delivery timing in a separate local build.
 See [FCQ-02](qualification/fcq-02/README.md) for the six-service transaction rehearsal and hosted QA procedure.
