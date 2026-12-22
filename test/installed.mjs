@@ -1,6 +1,6 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
 import { fixtureRoot, withWindow } from './qualification/fc-abi-03/window.mjs';
-import { cache, cases, checkAdmission, grant, observed, inspections, metadataReaders } from './admission.mjs';
+import { cache, cases, checkAdmission, grant, observed, inspections, metadataReaders, refreshReaders, authorityReader } from './admission.mjs';
 import { checkIsolation, checkRelease, checkDependencies } from './isolation.mjs';
 import { variants } from './transactions/variants.mjs';
 import assert from 'node:assert/strict';
@@ -15,10 +15,11 @@ const isolationOnly = process.argv[4] === '--isolation-only';
 const requiredRead = process.argv[4] === '--required-read';
 const windowFixture = process.argv[4] === '--window-fixture';
 const metadata = process.argv[4] === '--metadata';
-const freshness = metadata || windowFixture || process.argv[4] === '--freshness';
+const renew = process.argv[4] === '--refresh';
+const freshness = renew || metadata || windowFixture || process.argv[4] === '--freshness';
 const observe = process.argv[4] === '--observations';
 assert.equal(process.argv.length, isolationOnly || requiredRead || observe || freshness ? 5 : 4,
-  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read | --observations | --freshness | --window-fixture | --metadata]');
+  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read | --observations | --freshness | --window-fixture | --metadata | --refresh]');
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
@@ -287,7 +288,7 @@ function build(dir, test) {
   }
   assert.equal(replay.artifacts.find(a => a.id === replay.context.primaryArtifactId).sha256, wasm);
   const imports = JSON.parse(run(dir, process.execPath, '--experimental-wasm-type-reflection',
-    join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.gate ? 'gate' : test.metadata ? 'metadata' : test.mode));
+    join(import.meta.dirname, 'wasm-imports.mjs'), binary, test.gate ? 'gate' : test.authority ? 'authority' : test.metadata ? 'metadata' : test.mode));
   write(join(result, 'imports.json'), imports);
   checkAdmission(test, native, replay, imports, op => hash(join(dir, 'node_modules', cache, 'runtime', op + '.as.ts')));
   return { example: test.id, source: hash(app), bytes: fs.statSync(binary).size, wasm,
@@ -323,7 +324,25 @@ try {
   write(join(output, 'isolation.json'), isolation);
   receipt.isolation = { report: hash(join(output, 'isolation.json')), control };
   console.log('Passed cache isolation', control.wasm);
-  if (freshness) {
+  if (renew) {
+    for (const test of [authorityReader, ...refreshReaders]) {
+      console.log('Checking', test.id);
+      receipt.builds.push(build(dir, test));
+    }
+    for (const test of [
+      { ...refreshReaders[0], id: 'refresh-inspect-grant', pin: metadataReaders[0].pin },
+      { ...refreshReaders[1], id: 'refresh-short-grant', pin: refreshReaders[0].pin }
+    ]) receipt.rejections.push(build(dir, { ...test, error: 'PULSE_HOST_EXTENSION_BINDING' }));
+    for (const file of ['host.cjs', 'refresh.cjs']) {
+      fs.copyFileSync(join(import.meta.dirname, 'boundary', file), join(dir, file));
+    }
+    run(dir, process.execPath, '--no-global-search-paths', 'refresh.cjs', output);
+    const report = join(output, 'refresh.json');
+    const { wasm, cases: checks, local } = read(report);
+    for (const b of receipt.builds) assert.equal(wasm[b.example], b.wasm);
+    receipt.refresh = { report: hash(report), cases: checks.length, local };
+    console.log('Passed', checks.length, 'refresh cases. Viceroy', local.status);
+  } else if (freshness) {
     for (const test of metadata ? metadataReaders : windowFixture ? inspections.map(withWindow) : inspections) {
       console.log('Checking', test.id);
       receipt.builds.push(build(dir, test));
@@ -360,8 +379,8 @@ try {
     // Direct calls through the installed JavaScript facade must stay unsupported.
     run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
       import assert from 'node:assert/strict';
-      import { lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
-      for (const fn of [lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
+      import { lookup, lookupRequired, inspect, inspectRequired, lookupForRefresh, lookupRequiredForRefresh, refresh, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
+      for (const fn of [lookup, lookupRequired, inspect, inspectRequired, lookupForRefresh, lookupRequiredForRefresh, refresh, fill, fillWithMetadata, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
     `);
     receipt.javascript = 'PULSE_HOST_EXTENSION_TARGET';
     for (const test of cases.filter(t => t.mode !== 'plain')) {

@@ -1,5 +1,6 @@
 // Adapted from Pulse's Apache-2.0 cache experiments for the standalone package.
 declare const brand: unique symbol;
+type RefreshClaim = string & { readonly [brand]: 'refresh' };
 type Claim = string & { readonly [brand]: true };
 type Bypass = { status: 'bypass', reason: 'disabled' | 'stale' | 'unavailable' | 'too-large' };
 type Failure = { status: 'error', code: 'key' | 'ttl' | 'utf8' | 'claim' | 'budget' | 'lookup' | 'state'
@@ -28,6 +29,16 @@ export const lookupRequired: typeof lookup;
 export function inspect(ctx: object, key: string): Promise<(Hit & Freshness & Metadata) | Other>;
 /** Same wait and ownership as lookupRequired, with freshness on hits. */
 export const inspectRequired: typeof inspect;
+/** Found owners receive proof and a one-use reference, never cached text. */
+export function lookupForRefresh(ctx: object, key: string): Promise<Awaited<ReturnType<typeof inspect>> |
+  ({ status: 'revalidate', claim: RefreshClaim } & Freshness & Metadata)>;
+export const lookupRequiredForRefresh: typeof lookupForRefresh;
+/** Pass the current authoritative revision, validator and permission after waiting. */
+export function refresh(ctx: object, key: string, claim: RefreshClaim, ttlSeconds: number,
+  revision: string, validator: string, staleWhileRevalidateSeconds: number, permitted: boolean):
+  Promise<{ status: 'refreshed' } | { status: 'ineligible' } |
+    { status: 'error', code: 'claim' | 'update' | 'close' | 'budget' | 'cancel',
+      outcome: 'not-written' | 'committed' | 'unknown' }>;
 export function fill(ctx: object, key: string, claim: Claim, text: string, ttlSeconds: number):
   Promise<{ status: 'filled' } | Bypass | Failure>;
 /** Store a v1 record of at most 256 UTF-8 bytes with the representation. */
@@ -35,4 +46,4 @@ export function fillWithMetadata(ctx: object, key: string, claim: Claim, text: s
   revision: string, validator: string, staleWhileRevalidateSeconds: number):
   Promise<{ status: 'filled' } | Bypass | Failure |
     { status: 'error', code: 'metadata', outcome: 'not-written' }>;
-export function cancel(ctx: object, key: string, claim: Claim): Promise<{ status: 'cancelled' } | Failure>;
+export function cancel(ctx: object, key: string, claim: Claim | RefreshClaim): Promise<{ status: 'cancelled' } | Failure>;

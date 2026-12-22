@@ -38,12 +38,14 @@ Choose one profile for a compiled application. The named import fixes the wait a
 | `lookupRequired(ctx, key)` | 1,000 ms | 250 ms | [Return 503](examples/required.ts) |
 | `inspect(ctx, key)` | 150 ms | 250 ms | [Read hit freshness](examples/inspect.ts) |
 | `inspectRequired(ctx, key)` | 1,000 ms | 250 ms | Read hit freshness with a longer wait |
+| `lookupForRefresh(ctx, key)` | 150 ms | 250 ms | Opt into conditional refresh |
+| `lookupRequiredForRefresh(ctx, key)` | 1,000 ms | 250 ms | [Recheck the winning revision](examples/refresh.ts) |
 
-All four calls use the same transaction and claim type. The handler chooses the response. No profile retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
+All six profiles use the same transaction and cold-miss claim. Only the refresh profiles can return a separate revalidation claim. The handler chooses the response. No profile retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
 
 For a protected reader, set `fastly.maxDurationMs` to 4000 and allow the service to become ready before a burst. With just one second left at dispatch the maximum wait falls to 750 ms. A longer wait can keep followers on a single fill when the owner must recheck access. It can also add up to 600 ms of delay on a slow miss compared with the previous 400 ms profile.
 
-To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 1,000 ms lookup with both fill and cancel uses `e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing lookup grants are unchanged. Mixing lookup or inspection profiles in one build conflicts because they supply the same Pulse operation.
+To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 1,000 ms lookup with both fill and cancel uses `e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists the ordinary and inspection profiles and their operation sets. Existing lookup grants are unchanged. Mixing lookup or inspection profiles in one build conflicts because they supply the same Pulse operation.
 
 ## Inspecting freshness
 
@@ -85,16 +87,33 @@ The arguments after the ordinary TTL are revision, validator and stale-while-rev
 
 The entire `v1:<revision>:<validator>` record must fit in 256 UTF-8 bytes, including both separators. For metadata writes, the revision must equal the sixth key segment. Use a nonempty validator without colons, ASCII whitespace, control characters or DEL. Only share public content identifiers. Keep credentials, grants, access decisions and personal data out of both fields. Invalid inputs release the claim before insertion and return an error with code `metadata`.
 
-Existing text-only entries retain their normal delivery rules. Treat empty fields as missing proof. A well-formed validator still needs comparison with current authority. Neither field authorizes delivery or refresh. This release of the inspection API performs no metadata updates.
+Existing text-only entries retain their normal delivery rules. Treat empty fields as missing proof. A well-formed validator still needs comparison with current authority. Neither field authorizes delivery or refresh. The inspection profiles perform no metadata updates.
+
+## Conditional refresh
+
+Use one refresh-capable lookup and the [grant for its exact operation set](test/refresh-grants.json). A call to `refresh` adds `fastly_cache.transaction_update`. Existing lookup and inspection grants remain unchanged.
+
+A cold miss can fill as usual. A **found owner** has both FOUND and MUST_INSERT_OR_UPDATE. Before transferring ownership, the reader checks the bounded v1 record against the revision key. An invalid or absent record cancels and bypasses. A valid record produces `revalidate` with a one-use claim, metadata and measurements. This result carries no cached text. Followers cannot mutate or serve stale bytes.
+
+After waiting, recheck access and resolve the current revision and strong representation validator from a trusted source. The [example](examples/refresh.ts) uses a two-revision public catalog. In protected handlers, recheck caller-specific authorization as well. Never copy proof from the cached result into the authority inputs.
+
+```ts
+const renewed = await refresh(ctx, key, found.claim, 60, currentRevision, currentValidator, 30, permitted);
+```
+
+- Supply integer TTL (1–300 seconds), winning revision, current validator, integer stale window (0–300 seconds) and the fresh permission decision. Only an exact match updates. Success resets initial age, writes the same v1 record and changes freshness without opening a body writer.
+- `ineligible` means the decision, proof or options failed and the claim was cancelled. Cancel directly when authority is unavailable. For changed content, settle the obsolete claim and use the new revision key on a subsequent request.
+- `refreshed` acknowledges a metadata update. It confers no permission to send protected content. Withhold content on errors. A failed update acknowledgement has outcome `unknown`. A failed close after an acknowledged update has outcome `committed`. Never retry either mutation.
 
 ## Ownership and limits
 
-Use named imports and bind each awaited result to a local variable. A fresh invocation can attempt one lookup. Only a miss returns a claim. Use it exactly once with the original key and context.
+Use named imports and bind each awaited result to a local variable. A fresh invocation can attempt one lookup. Only a miss or an opt-in revalidation returns a claim. Use it exactly once with the original key and context.
 
 | Result | Handler behavior |
 |---|---|
 | `hit` | Validate and use the returned text. An empty string is a valid hit. |
 | `miss` | Prepare the value and call `fill(ctx, key, claim, text, ttlSeconds)`. If the value cannot be published, call `cancel(ctx, key, claim)`. |
+| `revalidate` | Recheck authority, then refresh or cancel. This claim cannot fill. |
 | `timeout` or `skipped` | Omit optional content or reject the request. The waiter owns no claim. |
 | `bypass` | Inspect the reason and use an appropriate uncached path. |
 | `error` | Inspect the code and write outcome. Never retry a write whose outcome is unknown. |

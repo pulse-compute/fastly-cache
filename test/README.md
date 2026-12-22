@@ -16,6 +16,10 @@ The installed check rejects the previous 400 ms grant and exercises the 1,000 ms
 
 [FC-ABI-00](qualification/fc-abi-00/README.md) pins the original readers, their grants, full Wasm imports and local execution evidence. Use this control for the ABI sprint. [FC-ABI-01](qualification/fc-abi-01/README.md) records the six-call host matrix and proposed opt-in builds.
 
+### Conditional refresh
+
+FC-ABI-05 adds `lookupForRefresh`, `lookupRequiredForRefresh` and `refresh`. See the [hosted results and replay](qualification/fc-abi-05/README.md) and [separate grants](refresh-grants.json). The installed `--refresh` run checks both wait profiles plus a config-backed authority example. Its controlled host covers claim reuse, cold and found ownership, revision changes, revocation, timeout, budget expiry, failed acknowledgement and cleanup. Viceroy exercises natural expiry and verifies the exact call sequence and body. Existing lookup, inspection and fill grants stay pinned.
+
 ### Freshness inspection
 
 FC-ABI-04 adds `get_user_metadata` to the inspection profiles. The [installed evidence](qualification/fc-abi-04/evidence.json) covers 14/18 adjusted Core Cache calls and 14/29 full. The [FC-ABI-03 hosted samples](qualification/fc-abi-03/evidence.json) describe the previous reader. Use commit 758ea4c to reproduce those exact builds.

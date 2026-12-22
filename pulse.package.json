@@ -12,6 +12,9 @@
       "lookupRequired",
       "inspect",
       "inspectRequired",
+      "lookupForRefresh",
+      "lookupRequiredForRefresh",
+      "refresh",
       "fill",
       "fillWithMetadata",
       "cancel"

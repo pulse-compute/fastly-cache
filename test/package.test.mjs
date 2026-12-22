@@ -4,6 +4,7 @@ import test from 'node:test';
 import './required-read.cases.mjs';
 import './qualification/support.cases.mjs';
 import './qualification/fc-abi-03/score.cases.mjs';
+import './qualification/fc-abi-05/check.cases.mjs';
 import './qualification/fc-g1/verify.cases.mjs';
 import './qualification/fc-g2/review.cases.cjs';
 import './qualification/fc-g3/review.cases.cjs';
@@ -23,8 +24,8 @@ test('package, contract, lowerer and named exports agree', () => {
   assert.equal(manifest.contractId, contract.contractId);
   for (const name of [contract.npmPackage, contract.authoring.import, contract.targets.native.lowerableSubpath,
     manifest.lowerableSubpath, manifest.compiler.builderOwner]) assert.equal(name, pkg.name);
-  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'inspect', 'inspectRequired', 'fill', 'fillWithMetadata', 'cancel']);
-  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'fillWithMetadata', 'inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
+  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'inspect', 'inspectRequired', 'lookupForRefresh', 'lookupRequiredForRefresh', 'refresh', 'fill', 'fillWithMetadata', 'cancel']);
+  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'fillWithMetadata', 'inspect', 'inspectRequired', 'lookup', 'lookupForRefresh', 'lookupRequired', 'lookupRequiredForRefresh', 'refresh']);
   assert.deepEqual(Object.keys(definitions), contract.authoring.symbols);
   assert.equal(contract.targets.javascript.status, 'unsupported');
   assert.equal(pkg.private, true);

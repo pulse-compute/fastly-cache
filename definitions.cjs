@@ -25,6 +25,8 @@ const inspect = {
   imports: [...lookup.imports, abi('get_age_ns', 2), abi('get_max_age_ns', 2),
     abi('get_hits', 2), abi('get_stale_while_revalidate_ns', 2), abi('get_user_metadata', 4)]
 };
+const owner = { ...inspect, variants: [...inspect.variants,
+  variant('revalidate', input('claim'), ...inspect.variants[0].fields.slice(1))] };
 const required = profile => ({ ...profile, wait: { ...profile.wait, capMs: 1000 } });
 
 const fill = { id, operation: 'fill', inputs: [key, claim, input('text'), { name: 'ttlSeconds', type: 'number' }],
@@ -38,6 +40,14 @@ module.exports = {
   lookupRequired: required(lookup),
   inspect,
   inspectRequired: required(inspect),
+  lookupForRefresh: owner,
+  lookupRequiredForRefresh: required(owner),
+  refresh: { id, operation: 'refresh', inputs: [key, claim, { name: 'ttlSeconds', type: 'number' },
+    input('revision'), input('validator'), { name: 'staleWhileRevalidateSeconds', type: 'number' },
+    { name: 'permitted', type: 'boolean' }],
+    variants: [variant('refreshed'), variant('ineligible'),
+      variant('error', { ...input('code'), values: ['claim','update','close','budget','cancel'] }, error.fields[1])],
+    imports: [abi('transaction_update', 3)] },
   fill,
   fillWithMetadata: { ...fill, inputs: [...fill.inputs, input('revision'), input('validator'),
     { name: 'staleWhileRevalidateSeconds', type: 'number' }],

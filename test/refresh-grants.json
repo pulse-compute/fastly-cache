@@ -1,0 +1,30 @@
+{
+  "lookupForRefresh": {
+    "lookup": "1c53e75044acaaf4e8c7795fb2fbccc5a878961f721b1a7e2e4052e69a6a068b",
+    "lookup+refresh": "f60e9e43aaa0fbd89df04414aa29e8d2b009c9055da33a6e7b6b323011165987",
+    "lookup+fill": "3fd3edcab2ad38761b8f24b9a28cdd4d24ae4eba434fbe11c611d8ffa08af043",
+    "lookup+fill+refresh": "f1e35b4316f025f2c843f275b31005d4a5179721067e28c6b93f5cb92c196f84",
+    "lookup+cancel": "9fe624a73272185cf48418b9eb3c1d071edf065c34454dbf87e2d8d23b593c02",
+    "lookup+cancel+refresh": "5e1d3f8c0a8ad965debcaa144ae14b970a69cdd7f40411ee62ebaced80090f9b",
+    "lookup+fill+cancel": "6a98df59fcc09b2bbf517c50ec0bf12a197a4a99277ea6c4ef365dd5bdb74afe",
+    "lookup+fill+cancel+refresh": "cbade784c4246c44449697359f36a2705ce55fa723d1abc540170eec373f1a19",
+    "lookup+fillWithMetadata": "2899d87afc1037676900a74dce1c95ea79df74b5697dcb06c44e425cbcd40d16",
+    "lookup+fillWithMetadata+refresh": "352fb8a8bc8a1f49bea12fee9ec42d37a4e0e4d97cbf5236d530f7ad269c2a18",
+    "lookup+fillWithMetadata+cancel": "9034a7e20f36ce900189b13a548c775b08492f04fca74997af8a87fba8e9cb84",
+    "lookup+fillWithMetadata+cancel+refresh": "9d777ddd90ae1c86a7d4b3bf881cdc682d8673a5a9c468997ab743ca11c59b73"
+  },
+  "lookupRequiredForRefresh": {
+    "lookup": "ba134eb07a17a752721a2fa0070985d831bb14fb8a6b3dd47e85250adc4a5ef8",
+    "lookup+refresh": "d439a1eafd5eb9686666db1041971453c76c783924a84041732278cfa02529a3",
+    "lookup+fill": "2e2817e944311bdb379f60f94c17f773009a359434fd9f31732bf7187792e22c",
+    "lookup+fill+refresh": "22e74ab3def001e63376ba84f296bf62baa780aade4d5859989329acad2baa08",
+    "lookup+cancel": "0a13d32b44f1d1852db2aa0b3e02da128c085fe0050f13eb660e4e69cd745e01",
+    "lookup+cancel+refresh": "6f64c5fe67b2ca9f4fe114ac7128340263da1a5b9d91c7ca1c2c82a3a4a9c6f8",
+    "lookup+fill+cancel": "51a50ea9926b36041a46987033b2ce464c3c6553ce38c546b83e66f410a2bae0",
+    "lookup+fill+cancel+refresh": "7c3fe699098d7d3e2545c840998c83f616f2c4752978c75d9fb724094ed80fd7",
+    "lookup+fillWithMetadata": "6849f6168e3559c3a27511c52445d0b4bcfcce8c3bbeafc47e172666d24fd6ba",
+    "lookup+fillWithMetadata+refresh": "409449b239d0c4137ab44697fab5f96542a17b462bd6c2f2075d2b617c118922",
+    "lookup+fillWithMetadata+cancel": "95b4be6046ec50ee799fb8fa9553fcb15c6efaf44dd6a9c7eb37ab93f423e1b2",
+    "lookup+fillWithMetadata+cancel+refresh": "96924529fb368b409464b80c24631e24ba9075d5c65c4cfd8b6eb1080adf4d4b"
+  }
+}

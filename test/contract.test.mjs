@@ -32,7 +32,7 @@ const grants = JSON.parse(readFileSync(new URL('./lookup-grants.json', import.me
 test('the installed package contains only the declared source and documentation', () => {
   const expected = ['LICENSE', 'NOTICE', 'README.md', 'package.json', 'index.d.ts', 'index.js',
     'pulse.package.json', 'pulsewasm.manifest.cjs', 'builder.cjs', 'definitions.cjs', 'support.as.ts',
-    'runtime/lookup.as.ts', 'runtime/metadata.as.ts', 'runtime/inspect.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
+    'runtime/lookup.as.ts', 'runtime/metadata.as.ts', 'runtime/refresh.as.ts', 'runtime/owner.as.ts', 'runtime/inspect.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
   assert.deepEqual(tarball.files.map(f => f.path).sort(), expected.sort());
 });
 
@@ -183,4 +183,32 @@ test('FC-ABI-04 adds no operation or hostcall to the writer', () => {
   assert.deepEqual(writer.definition.inputs.slice(4).map(i => i.name),
     ['revision', 'validator', 'staleWhileRevalidateSeconds']);
   assert.notEqual(writer.definition.runtimeSha256, plain.definition.runtimeSha256);
+});
+
+test('refresh requires an owner lookup and has independent pins for every selected set', () => {
+  const profiles = JSON.parse(readFileSync(new URL('./refresh-grants.json', import.meta.url)));
+  const all = new Set(Object.values(grants).flatMap(Object.values));
+  for (const name of [...Object.keys(grants), ...Object.keys(profiles)]) {
+    const result = lower(`import { ${name} as read, refresh } from '@pulse-compute/fastly-cache';
+      async function run(ctx, key) {
+        const r = await read(ctx, key);
+        const done = await refresh(ctx, key, r.claim, 60, 'r1', 'v', 30, true);
+      }`);
+    if (!profiles[name]) {
+      assert.equal(result.diagnostics[0].code, 'PULSE_HOST_EXTENSION_PLACEMENT');
+      continue;
+    }
+    assert.deepEqual(result.diagnostics, []);
+    for (const [set, pin] of Object.entries(profiles[name])) {
+      const selected = set.split('+');
+      selected[0] = name;
+      const rows = host.normalizeArtifacts(selected.map(op => compiler.contribution(op, true)), contract);
+      host.returning.checkSet(rows.map(a => a.data));
+      assert.equal(host.returning.grant(host.composeImportPolicy([], rows).contributions), pin);
+      assert.equal(rows.some(a => a.data.imports.some(i => i.name === 'transaction_update')), selected.includes('refresh'));
+      assert(!all.has(pin));
+      all.add(pin);
+    }
+  }
+  assert.equal(all.size, 48);
 });

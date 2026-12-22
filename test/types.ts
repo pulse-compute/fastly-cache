@@ -1,4 +1,4 @@
-import { lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
+import { lookup, lookupRequired, inspect, inspectRequired, lookupForRefresh, lookupRequiredForRefresh, refresh, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
 
 async function read(ctx: object, key: string, content?: string) {
   const result = await lookup(ctx, key);
@@ -43,4 +43,21 @@ async function ordinary(ctx: object, key: string) {
   const result = await lookup(ctx, key);
   // @ts-expect-error The ordinary hit contract has no inspection fields.
   if (result.status === 'hit') return result.remainingNs;
+}
+
+async function revalidate(ctx: object, key: string, permitted: boolean) {
+  const found: Awaited<ReturnType<typeof lookupForRefresh>> = await lookupRequiredForRefresh(ctx, key);
+  if (found.status === 'revalidate') {
+    // @ts-expect-error Owners cannot read stale bytes.
+    found.text;
+    // @ts-expect-error Revalidation cannot be used to replace the body.
+    await fill(ctx, key, found.claim, 'other', 60);
+    if (!permitted) return cancel(ctx, key, found.claim);
+    return refresh(ctx, key, found.claim, 60, 'r1', 'original', 30, permitted);
+  }
+  if (found.status === 'miss') {
+    // @ts-expect-error A cold fill cannot update metadata.
+    await refresh(ctx, key, found.claim, 60, 'r1', 'original', 30, true);
+    return cancel(ctx, key, found.claim);
+  }
 }
