@@ -1,0 +1,27 @@
+{
+  "schema": "fastly-cache.fc-g3.v1",
+  "scored": false,
+  "bursts": 3,
+  "budgetsMs": [
+    1000,
+    2000
+  ],
+  "observationMs": 350,
+  "disconnectSettleMs": 20,
+  "trialTimeoutMs": 5000,
+  "scenarios": [
+    "owner-disconnect",
+    "follower-disconnect",
+    "cancel",
+    "direct-disconnect",
+    "owner-trap",
+    "follower-trap",
+    "lost-publish-ack",
+    "failed-close",
+    "failed-drop",
+    "direct-trap"
+  ],
+  "maxOutstandingRequests": 0,
+  "maxOutstandingOrigin": 0,
+  "maxOutstandingCalls": 0
+}
