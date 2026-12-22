@@ -129,3 +129,32 @@ test('a handler cannot silently change profiles by mixing calls in either order'
     assert.equal(result.diagnostics[0].code, 'PULSE_HOST_EXTENSION_CONFLICT');
   }
 });
+
+test('FC-ABI-01 opt-in declaration shapes fit returning.v1 and require independent grants', async () => {
+  const { proposed } = await import('./qualification/fc-abi-01/contract.mjs');
+  // A declaration-only fixture exercises normalization, never a deployable grant.
+  function proposedArtifact(name) {
+    const def = proposed[name];
+    const entry = '__fastly_cache_' + def.operation;
+    const data = host.returning.binding(def, entry, '// FC-ABI-01 declaration test only');
+    return { ...operations[0], id: contract.npmPackage + ':' + def.operation, data };
+  }
+  const pins = new Set(Object.values(grants).flatMap(Object.values));
+  for (const name of ['inspect', 'inspectRequired', 'lookupForRefresh', 'lookupRequiredForRefresh']) {
+    const artifacts = [proposedArtifact(name), proposedArtifact('fillWithMetadata'), compiler.contribution('cancel')];
+    if (name.endsWith('ForRefresh')) artifacts.push(proposedArtifact('refresh'));
+    const verified = host.normalizeArtifacts(artifacts, contract);
+    const rows = verified.map(a => a.data);
+    host.returning.checkSet(rows);
+    const imports = rows.flatMap(r => r.imports.map(i => i.name));
+    assert.equal(imports.includes('transaction_update'), name.endsWith('ForRefresh'));
+    assert.equal(new Set(imports).size, name.endsWith('ForRefresh') ? 15 : 14);
+    assert.equal(rows[0].definition.wait.capMs, name.includes('Required') ? 1000 : 150);
+    assert.equal(rows[0].definition.wait.reserveMs, 250);
+    const pin = host.returning.grant(host.composeImportPolicy([], verified).contributions);
+    assert(!pins.has(pin));
+    pins.add(pin);
+  }
+  assert.throws(() => host.returning.checkSet([proposedArtifact('refresh').data]),
+    { code: 'PULSE_HOST_EXTENSION_PLACEMENT' });
+});

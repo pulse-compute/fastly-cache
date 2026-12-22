@@ -1,0 +1,486 @@
+{
+  "source": "7b5786f83384d6b3d23db8e4064f978f8d04954c263261920aba44fc380a859f",
+  "sha256": "93034a1ffd3dc8080ac25a66ef143ef34fa8938982bd149e3ec108f76084b99e",
+  "bytes": 7724,
+  "assemblyscript": "0.28.18",
+  "viceroy": "0.22.0",
+  "verifiedRetirement": true,
+  "summary": {
+    "owners": 2,
+    "nonOwners": 1,
+    "invocations": {
+      "get_age_ns": {
+        "local": 5,
+        "hosted": 15
+      },
+      "get_max_age_ns": {
+        "local": 5,
+        "hosted": 15
+      },
+      "get_hits": {
+        "local": 5,
+        "hosted": 15
+      },
+      "get_stale_while_revalidate_ns": {
+        "local": 5,
+        "hosted": 15
+      },
+      "get_user_metadata": {
+        "local": 5,
+        "hosted": 15
+      },
+      "transaction_update": {
+        "local": 1,
+        "hosted": 2
+      }
+    }
+  },
+  "local": {
+    "miss": {
+      "state": 8,
+      "get_age_ns": [
+        10
+      ],
+      "get_max_age_ns": [
+        10
+      ],
+      "get_hits": [
+        5
+      ],
+      "get_stale_while_revalidate_ns": [
+        5
+      ],
+      "get_user_metadata": [
+        10
+      ],
+      "inserted": true
+    },
+    "fresh": {
+      "state": 3,
+      "get_age_ns": [
+        0,
+        "399647"
+      ],
+      "get_max_age_ns": [
+        0,
+        "60000000000"
+      ],
+      "get_hits": [
+        5
+      ],
+      "get_stale_while_revalidate_ns": [
+        5
+      ],
+      "get_user_metadata": [
+        0,
+        "v1:r1"
+      ],
+      "body": "Featured"
+    },
+    "seed": {
+      "state": 8,
+      "get_age_ns": [
+        10
+      ],
+      "get_max_age_ns": [
+        10
+      ],
+      "get_hits": [
+        5
+      ],
+      "get_stale_while_revalidate_ns": [
+        5
+      ],
+      "get_user_metadata": [
+        10
+      ],
+      "inserted": true
+    },
+    "expired": {
+      "state": 15,
+      "get_age_ns": [
+        0,
+        "2000047044"
+      ],
+      "get_max_age_ns": [
+        0,
+        "1000000000"
+      ],
+      "get_hits": [
+        5
+      ],
+      "get_stale_while_revalidate_ns": [
+        5
+      ],
+      "get_user_metadata": [
+        0,
+        "v1:r1"
+      ],
+      "transaction_update": [
+        0
+      ]
+    },
+    "after": {
+      "state": 3,
+      "get_age_ns": [
+        0,
+        "49177"
+      ],
+      "get_max_age_ns": [
+        0,
+        "60000000000"
+      ],
+      "get_hits": [
+        5
+      ],
+      "get_stale_while_revalidate_ns": [
+        5
+      ],
+      "get_user_metadata": [
+        0,
+        "v1:r1:renewed"
+      ],
+      "body": "Featured"
+    }
+  },
+  "hosted": [
+    {
+      "miss": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "fresh": {
+        "state": 3,
+        "get_age_ns": [
+          0,
+          "2000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "60000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "0"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ],
+        "body": "Featured"
+      },
+      "seed": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "expired": {
+        "state": 15,
+        "get_age_ns": [
+          0,
+          "2002000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "1000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ],
+        "transaction_update": [
+          0
+        ]
+      },
+      "after": {
+        "state": 3,
+        "get_age_ns": [
+          0,
+          "4000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "60000000000"
+        ],
+        "get_hits": [
+          0,
+          "2"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1:renewed"
+        ],
+        "body": "Featured"
+      }
+    },
+    {
+      "miss": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "fresh": {
+        "state": 3,
+        "get_age_ns": [
+          0,
+          "3000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "60000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "0"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ],
+        "body": "Featured"
+      },
+      "seed": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "expired": {
+        "state": 7,
+        "get_age_ns": [
+          0,
+          "2003000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "1000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ]
+      },
+      "after": {
+        "state": 7,
+        "get_age_ns": [
+          0,
+          "2004000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "1000000000"
+        ],
+        "get_hits": [
+          0,
+          "2"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ]
+      }
+    },
+    {
+      "miss": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "fresh": {
+        "state": 3,
+        "get_age_ns": [
+          0,
+          "3000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "60000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "0"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ],
+        "body": "Featured"
+      },
+      "seed": {
+        "state": 8,
+        "get_age_ns": [
+          10
+        ],
+        "get_max_age_ns": [
+          10
+        ],
+        "get_hits": [
+          10
+        ],
+        "get_stale_while_revalidate_ns": [
+          10
+        ],
+        "get_user_metadata": [
+          10
+        ],
+        "inserted": true
+      },
+      "expired": {
+        "state": 15,
+        "get_age_ns": [
+          0,
+          "2001000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "1000000000"
+        ],
+        "get_hits": [
+          0,
+          "1"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1"
+        ],
+        "transaction_update": [
+          0
+        ]
+      },
+      "after": {
+        "state": 3,
+        "get_age_ns": [
+          0,
+          "1000000"
+        ],
+        "get_max_age_ns": [
+          0,
+          "60000000000"
+        ],
+        "get_hits": [
+          0,
+          "2"
+        ],
+        "get_stale_while_revalidate_ns": [
+          0,
+          "120000000000"
+        ],
+        "get_user_metadata": [
+          0,
+          "v1:r1:renewed"
+        ],
+        "body": "Featured"
+      }
+    }
+  ]
+}
