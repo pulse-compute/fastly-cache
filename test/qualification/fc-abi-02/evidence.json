@@ -1,0 +1,51 @@
+{
+  "pulse": "6baa703cc1a31aa8df58688506ef6f005286d46c",
+  "cacheTarball": "855d759e02a00d2298b3ef16db9994771778faf5ecda29b4e28d45caa787f80c",
+  "builds": {
+    "inspect": {
+      "bytes": 35587,
+      "sha256": "0f762d6ea83ab51d29317027fa7eb35f1e22ec0b4937daa20b279d6005d790b5",
+      "grant": "aeeca582b719aa979b52a2c740aac35eb49ca706a900e53ead986418ad9279f6",
+      "controlledCases": 18
+    },
+    "inspectRequired": {
+      "bytes": 35587,
+      "sha256": "dd24a63e29f96b9c72779e8effd807f41668ef40172d8de250f0ca764e7cb543",
+      "grant": "d551278589d3404109c446817c6de95aecca114a9feb6964f5d0c0959c3669d6",
+      "controlledCases": 18
+    }
+  },
+  "added": [
+    "get_age_ns",
+    "get_max_age_ns"
+  ],
+  "coverage": {
+    "implemented": 11,
+    "adjusted": 18,
+    "full": 29
+  },
+  "rejectedGrants": [
+    "inspect-plain-grant",
+    "inspect-short-grant",
+    "ordinary-inspect-grant"
+  ],
+  "local": {
+    "status": "passed",
+    "version": "0.22.0",
+    "sha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32",
+    "hits": [
+      {
+        "guest": "inspect",
+        "ageNs": "16627560",
+        "maxAgeNs": "30000000000",
+        "remainingNs": "29983372440"
+      },
+      {
+        "guest": "inspectRequired",
+        "ageNs": "5007211",
+        "maxAgeNs": "30000000000",
+        "remainingNs": "29994992789"
+      }
+    ]
+  }
+}

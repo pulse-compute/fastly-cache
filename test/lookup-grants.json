@@ -10,5 +10,17 @@
     "lookup+fill": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90",
     "lookup+cancel": "00af12a350d37ea1293ff03ba9bdc83e8b6051507f129399a5af6e34097c853a",
     "lookup+fill+cancel": "e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e"
+  },
+  "inspect": {
+    "lookup": "6522397a6dee56a2189c1e068d44f10718edd819c6b3265516579e05f7d7bc9c",
+    "lookup+fill": "aeeca582b719aa979b52a2c740aac35eb49ca706a900e53ead986418ad9279f6",
+    "lookup+cancel": "4e3ad6899f4986787ad1beca3b6327d338a7513f9036ec977f4ccd5083df102b",
+    "lookup+fill+cancel": "da33adcaf4331a450d5dfd2f96ca96dfd9593646ee8f82d6df9d32957251cf09"
+  },
+  "inspectRequired": {
+    "lookup": "3fa6f6cd6c0e9fff9836d4813eb9ba9b9e9aed07f2e708c1323c989223a7392c",
+    "lookup+fill": "d551278589d3404109c446817c6de95aecca114a9feb6964f5d0c0959c3669d6",
+    "lookup+cancel": "d22b84ad74f3f9956ce1301d2f69390697033771b37a00788725ce1d586c383a",
+    "lookup+fill+cancel": "631000262620c319d3f7a898e369035fa94fd6555de4a3dc3e81927123f23f91"
   }
 }

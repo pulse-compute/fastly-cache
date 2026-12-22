@@ -10,6 +10,8 @@
     "symbols": [
       "lookup",
       "lookupRequired",
+      "inspect",
+      "inspectRequired",
       "fill",
       "cancel"
     ]

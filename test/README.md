@@ -16,6 +16,23 @@ The installed check rejects the previous 400 ms grant and exercises the 1,000 ms
 
 [FC-ABI-00](qualification/fc-abi-00/README.md) pins the original readers, their grants, full Wasm imports and local execution evidence. Use this control for the ABI sprint. [FC-ABI-01](qualification/fc-abi-01/README.md) records the six-call host matrix and proposed opt-in builds.
 
+### Freshness inspection
+
+FC-ABI-02 adds two optional Core Cache getters. The [installed results](qualification/fc-abi-02/evidence.json) cover 11/18 adjusted calls (61.1%) and 11/29 full calls (37.9%). The [host probe](qualification/fc-abi-01/README.md) established Fastly support for both getters. Hosted comparison of the packaged reader belongs to FC-ABI-06.
+
+Use the same source packs and Viceroy 0.22.0 executable as the [FC-ABI-00 control](qualification/fc-abi-00/README.md). Build the current checkout twice against those packs, once for the original profiles and once for the inspection profiles. Choose fresh output paths.
+
+```sh
+export PULSE_VICEROY_BIN=/absolute/path/to/viceroy
+node test/installed.mjs "$packs" "$ordinary"
+node test/installed.mjs "$packs" "$inspection" --freshness
+node test/qualification/fc-abi-02/capture.mjs "$ordinary" "$inspection"
+```
+
+The ordinary examples must match the original binaries, grants and imports. The inspection examples each import 27 functions, 11 from Core Cache. The [fixture](boundary/freshness.cjs) verifies 18 cases per profile with the installed Wasm, including the final nanosecond before u64 maximum, clamped subtraction, independent getter failures, stale owner and follower states, and a cold miss. The Viceroy traces verify one lookup per request, no getters on a cold miss and exactly one call per getter on a subsequent hit before the body and cache handles close. Without Viceroy the controlled cases still run and the local replay is skipped. Capture requires both.
+
+Inspection binds the same canonical lookup operation with an extended hit variant and a distinct runtime digest. To keep the ordinary runtime byte-identical, the builder inserts the measurement and result steps at two checked sites. If the shared lookup changes, review both sites and the affected grants. Keep the original eight grant values pinned. Reject a profile or grant mismatch before executing the guest.
+
 ### Observed reader
 
 Use a trusted local Pulse pack built from `6baa703cc1a31aa8df58688506ef6f005286d46c` ([#694](https://github.com/pulse-compute/pulse/pull/694)). That source still carries the RC.1 version string. The published RC.1 packages lack these metadata fields. Pack the exact source using `node scripts/pack-release.cjs --out /absolute/path/to/pulse-packs` in the prepared Pulse checkout. Then run from this repository with Node 24.
@@ -143,7 +160,7 @@ Each run installs two independent projects with the same basename. The first use
 | --- | --- | --- |
 | `absent` | Cache-free handler without the package | No extension grant, use site, audit or cache function. The explicit 1 s deadline accounts for select and clock among 12 imports. |
 | `plain` | Identical handler with the package installed | Byte-identical source, config, plan, final Wasm, manifest and ordered import signatures. Equal report content after accounting for measured build times. |
-| `unused` | Import both lookup profiles, fill and cancel without using them | Same plan apart from source and plan digests. The only allowed Wasm difference is the embedded UTF-16 plan digest. The same grant and import exclusions apply. |
+| `unused` | Import all four reader profiles, fill and cancel without using them | Same plan apart from source and plan digests. The only allowed Wasm difference is the embedded UTF-16 plan digest. The same grant and import exclusions apply. |
 
 The CLI validates each raw report. The test checks the digest on its JSON replay before excluding the measured total, compilation, stage and compiler durations and their dependent evidence digest. It compares every other field for the identical-source pair. Both raw and replayed reports stay in their control directories. `isolation.json` records the stable comparison, while `receipt.json` keeps per-build hashes. A changed comparison across revisions needs investigation before making an isolation claim. The focused run omits the admission, fault and Viceroy scenarios.
 

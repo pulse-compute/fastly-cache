@@ -6,6 +6,25 @@ const path = require('node:path');
 const { npmPackage, contractId } = require('./pulse.package.json');
 const definitions = require('./definitions.cjs');
 
+const readRuntime = file => fs.readFileSync(path.join(__dirname, 'runtime', file + '.as.ts'), 'utf8');
+
+// Keep the original runtime bytes and grants intact. Weave the two inspection
+// sites into that same state machine, failing closed if either site changes.
+function inspectionRuntime() {
+  let source = readRuntime('lookup');
+  function replaceOnce(site, replacement) {
+    const parts = source.split(site);
+    if (parts.length !== 2) throw new Error('Expected one cache lookup site: ' + site);
+    source = parts.join(replacement);
+  }
+  const state = 'const state = load<i32>(ptr+20)';
+  replaceOnce(state, state + `
+    const freshness = new Freshness()
+    if ((state & 1) != 0) freshness.read(h, ptr+32)`);
+  replaceOnce('result = openHit(h, ptr)', 'result = freshness.attach(openHit(h, ptr))');
+  return readRuntime('inspect') + source;
+}
+
 function contribution(name) {
   const { hostExtensions } = require('@pulse-compute/wasm-contracts/provider/toolchain');
   if (typeof hostExtensions?.returning?.binding !== 'function') {
@@ -14,7 +33,7 @@ function contribution(name) {
   if (!Object.hasOwn(definitions, name)) throw new Error('Unknown cache operation');
   const definition = definitions[name];
   const { operation } = definition;
-  const runtime = fs.readFileSync(path.join(__dirname, 'runtime', operation + '.as.ts'), 'utf8');
+  const runtime = name === 'inspect' || name === 'inspectRequired' ? inspectionRuntime() : readRuntime(operation);
   return { id: npmPackage + ':' + operation, version: hostExtensions.VERSION, kind: 'host-extension',
     mediaType: 'text/assemblyscript', package: npmPackage, contractId,
     data: hostExtensions.returning.binding(definition, '__fastly_cache_' + operation, runtime) };
@@ -55,7 +74,7 @@ function build({ typescript: ts, sourceFile: source }) {
           message: 'Bind the awaited operation to a local with the current handler context.' });
         else if (used.has(operation) && used.get(operation) !== name) {
           diagnostics.push({ code: 'PULSE_HOST_EXTENSION_CONFLICT', severity: 'error', loc,
-            message: 'Select either lookup or lookupRequired for this cache build. Each profile requires its own grant.' });
+            message: 'Select one lookup or inspection profile per build. Each profile requires its own grant.' });
         } else {
           used.set(operation, name);
           effects.push({ version: 'pulse.canonical-package-effect.v1', package: npmPackage, contractId,

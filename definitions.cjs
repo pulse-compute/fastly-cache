@@ -17,10 +17,20 @@ const lookup = { id, operation: 'lookup', inputs: [key],
     imports: [abi('transaction_lookup_async',5), abi('get_state',2), abi('get_body',4), abi('transaction_cancel',1), abi('close',1),
       abi('cache_busy_handle_wait',2), abi('close_busy',1), abi('get_length',2)] };
 
-// Both profiles own the same key-bound claim and use the same runtime.
+const inspect = {
+  ...lookup,
+  variants: lookup.variants.map(v => v.status === 'hit'
+    ? variant('hit', ...v.fields, input('ageNs'), input('maxAgeNs'), input('remainingNs')) : v),
+  imports: [...lookup.imports, abi('get_age_ns', 2), abi('get_max_age_ns', 2)]
+};
+const required = profile => ({ ...profile, wait: { ...profile.wait, capMs: 1000 } });
+
+// All profiles have one canonical lookup and the same key-bound claim.
 module.exports = {
   lookup,
-  lookupRequired: { ...lookup, wait: { ...lookup.wait, capMs: 1000 } },
+  lookupRequired: required(lookup),
+  inspect,
+  inspectRequired: required(inspect),
   fill: { id, operation: 'fill', inputs: [key, claim, input('text'), { name: 'ttlSeconds', type: 'number' }],
     variants: [variant('filled'), bypass, error], imports: [abi('transaction_insert',4)] },
   cancel: { id, operation: 'cancel', inputs: [key, claim],

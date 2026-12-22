@@ -22,8 +22,8 @@ test('package, contract, lowerer and named exports agree', () => {
   assert.equal(manifest.contractId, contract.contractId);
   for (const name of [contract.npmPackage, contract.authoring.import, contract.targets.native.lowerableSubpath,
     manifest.lowerableSubpath, manifest.compiler.builderOwner]) assert.equal(name, pkg.name);
-  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'fill', 'cancel']);
-  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'lookup', 'lookupRequired']);
+  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'inspect', 'inspectRequired', 'fill', 'cancel']);
+  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
   assert.deepEqual(Object.keys(definitions), contract.authoring.symbols);
   assert.equal(contract.targets.javascript.status, 'unsupported');
   assert.equal(pkg.private, true);
@@ -43,6 +43,21 @@ test('the asynchronous lookup owns a bounded wait and only misses carry a claim'
   for (const op of [fill, cancel]) {
     assert.deepEqual(op.inputs[1], { name: 'claim', type: 'string', from: 'lookup', field: 'claim' });
     assert.equal(op.wait, undefined);
+  }
+});
+
+test('only inspection hits extend the contract and only inspection selects freshness getters', () => {
+  for (const [name, plain] of [['inspect', 'lookup'], ['inspectRequired', 'lookupRequired']]) {
+    const selected = definitions[name];
+    const original = definitions[plain];
+    assert.equal(selected.operation, 'lookup');
+    assert.deepEqual(selected.wait, original.wait);
+    assert.deepEqual(selected.variants.slice(1), original.variants.slice(1));
+    assert.equal(selected.variants[0].status, 'hit');
+    assert.deepEqual(selected.variants[0].fields, ['text', 'ageNs', 'maxAgeNs', 'remainingNs']
+      .map(name => ({ name, type: 'string' })));
+    assert.deepEqual(selected.imports, [...original.imports, ...['get_age_ns', 'get_max_age_ns']
+      .map(name => ({ module: 'fastly_cache', name, parameters: ['i32', 'i32'], results: ['i32'] }))]);
   }
 });
 
