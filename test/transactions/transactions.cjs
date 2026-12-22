@@ -20,7 +20,7 @@ async function scenario(id, mode, steps) {
   const wasmFile = id === 'probe' ? join(output, 'probe.wasm') : join(output, id, 'main.wasm');
   report.wasm[id] = hash(wasmFile);
   const gated = id.endsWith('-gate');
-  const capMs = id.split('-')[0] === 'required' ? 400 : 150;
+  const capMs = id.split('-')[0] === 'required' ? 1000 : 150;
   const manifestFile = resolve('fastly.toml');
   let service, origin, releaseAfterLine, gateCalls = 0;
   const entered = Promise.withResolvers();

@@ -2,7 +2,15 @@
 
 ## RC.2 lookup profiles
 
-Use the [reviewed grants](lookup-grants.json) and a Pulse pack containing [the pre-send cleanup fix](https://github.com/pulse-compute/pulse/pull/691). The optional handler keeps `lookup` at 150 ms. The required handler uses `lookupRequired` at 400 ms. Each lowers to the same canonical `lookup` with a 250 ms reserve. The opt-in FC-R3 origin fallback below remains a separate 150 ms experiment. Historical pins and results describe their original builds.
+Use the [reviewed grants](lookup-grants.json) and a Pulse pack containing [the pre-send cleanup fix](https://github.com/pulse-compute/pulse/pull/691). The optional handler keeps `lookup` at 150 ms. The required handler uses `lookupRequired` at 1,000 ms with a 4 s request budget. Each lowers to the same canonical `lookup` with a 250 ms reserve. The opt-in FC-R3 origin fallback below remains a separate 150 ms experiment. Historical pins and results describe their original builds.
+
+For RC.2, use Node 24 with the packed Pulse 1.0.0-rc.2 directory and a fresh output path. Set `PULSE_VICEROY_BIN` to the Viceroy executable to include transaction and recovery checks.
+
+```sh
+node test/installed.mjs /absolute/path/to/pulse-packs /absolute/path/to/new-results
+```
+
+The installed check rejects the previous 400 ms grant and exercises the 1,000 ms cutoff, the shortened 750 ms allowance with 1 s left, and the 755.628 ms sibling wait observed during qualification.
 
 ### Historical fixtures
 

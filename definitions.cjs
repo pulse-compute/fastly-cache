@@ -20,7 +20,7 @@ const lookup = { id, operation: 'lookup', inputs: [key],
 // Both profiles own the same key-bound claim and use the same runtime.
 module.exports = {
   lookup,
-  lookupRequired: { ...lookup, wait: { ...lookup.wait, capMs: 400 } },
+  lookupRequired: { ...lookup, wait: { ...lookup.wait, capMs: 1000 } },
   fill: { id, operation: 'fill', inputs: [key, claim, input('text'), { name: 'ttlSeconds', type: 'number' }],
     variants: [variant('filled'), bypass, error], imports: [abi('transaction_insert',4)] },
   cancel: { id, operation: 'cancel', inputs: [key, claim],

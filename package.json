@@ -1,6 +1,6 @@
 {
   "name": "@pulse-compute/fastly-cache",
-  "version": "0.0.0-dev.0",
+  "version": "1.0.0-rc.2",
   "private": true,
   "description": "Bounded text cache transactions for Pulse Fastly Native",
   "license": "Apache-2.0",
@@ -39,7 +39,7 @@
     "manifest": "./pulsewasm.manifest.cjs"
   },
   "peerDependencies": {
-    "@pulse-compute/wasm-contracts": "*"
+    "@pulse-compute/wasm-contracts": "1.0.0-rc.2"
   },
   "peerDependenciesMeta": {
     "@pulse-compute/wasm-contracts": {
