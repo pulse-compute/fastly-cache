@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import grants from './lookup-grants.json' with { type: 'json' };
 
 export const cache = '@pulse-compute/fastly-cache';
 // Reviewed sets. Never compute permission from the installed package.
-export const grant = 'cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d';
-const cancelGrant = '25e2a3be52823a740e04e5eedf14d7f5a7f626f8acd3181769a3779100e5bc86';
+export const grant = grants.lookup['lookup+fill'];
+const requiredGrant = grants.lookupRequired['lookup+fill'];
+const cancelGrant = grants.lookup['lookup+cancel'];
 // @outside/bounded-cache-fixture lookup + fill at Pulse fdfbd339.
 const fixtureGrant = 'fe3f9021d209782ef48b0d651f73672b709991cd0d1ef443d5748a92cb0a304b';
 const runtime = {
@@ -15,15 +17,18 @@ const runtime = {
 
 const source = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const optional = source('../examples/optional.ts');
+const required = source('../examples/required.ts');
 const cancel = source('./cancel.ts'); // imports fill but never calls it
 const plain = "export default async function handler(ctx){return ctx.text('plain');}";
 const binding = 'PULSE_HOST_EXTENSION_BINDING';
 export const cases = [
   { id: 'optional', source: optional, mode: 'fill', pin: grant },
-  { id: 'required', source: source('../examples/required.ts'), mode: 'fill', pin: grant },
+  { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 400 },
   { id: 'cancel', source: cancel, mode: 'cancel', pin: cancelGrant },
   { id: 'plain', source: plain, mode: 'plain' },
-  { id: 'unused', source: "import {lookup, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
+  { id: 'unused', source: "import {lookup, lookupRequired, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
+  { id: 'required-short-pin', source: required, pin: grant, error: binding },
+  { id: 'optional-long-pin', source: optional, pin: requiredGrant, error: binding },
   { id: 'missing', source: optional, error: binding },
   { id: 'altered', source: optional, pin: grant.slice(0, -1) + 'c', error: binding },
   { id: 'old-fixture', source: optional, pin: fixtureGrant, error: binding },
@@ -69,6 +74,6 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
     assert.deepEqual(row.definition, declaration.definition);
     assert.equal(installedHash(op), runtime[op]);
     assert.deepEqual(row.definition.wait, op === 'lookup'
-      ? { version: 'bounded-wait.v1', capMs: 150, reserveMs: 250 } : undefined);
+      ? { version: 'bounded-wait.v1', capMs: test.capMs ?? 150, reserveMs: 250 } : undefined);
   }
 }

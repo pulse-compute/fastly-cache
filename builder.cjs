@@ -6,20 +6,21 @@ const path = require('node:path');
 const { npmPackage, contractId } = require('./pulse.package.json');
 const definitions = require('./definitions.cjs');
 
-function contribution(operation) {
+function contribution(name) {
   const { hostExtensions } = require('@pulse-compute/wasm-contracts/provider/toolchain');
   if (typeof hostExtensions?.returning?.binding !== 'function') {
     throw new Error('Fastly Cache requires Pulse returning host extensions with bounded wait support.');
   }
-  if (!Object.hasOwn(definitions, operation)) throw new Error('Unknown cache operation');
-  const definition = definitions[operation];
+  if (!Object.hasOwn(definitions, name)) throw new Error('Unknown cache operation');
+  const definition = definitions[name];
+  const { operation } = definition;
   const runtime = fs.readFileSync(path.join(__dirname, 'runtime', operation + '.as.ts'), 'utf8');
   return { id: npmPackage + ':' + operation, version: hostExtensions.VERSION, kind: 'host-extension',
     mediaType: 'text/assemblyscript', package: npmPackage, contractId,
     data: hostExtensions.returning.binding(definition, '__fastly_cache_' + operation, runtime) };
 }
 function build({ typescript: ts, sourceFile: source }) {
-  const effects = [], diagnostics = [], used = new Set(), bindings = new Map();
+  const effects = [], diagnostics = [], used = new Map(), bindings = new Map();
   const checker = ts.createProgram([source.fileName], { noLib: true, noResolve: true }, {
     ...ts.createCompilerHost({}), getSourceFile: file => file === source.fileName ? source : undefined
   }).getTypeChecker();
@@ -35,9 +36,9 @@ function build({ typescript: ts, sourceFile: source }) {
   }
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      const operation = bindings.get(symbol(node.expression));
-      if (operation) {
-        const { id, inputs } = definitions[operation];
+      const name = bindings.get(symbol(node.expression));
+      if (name) {
+        const { id, inputs, operation } = definitions[name];
         const start = node.getStart(source);
         const pos = source.getLineAndCharacterOfPosition(start);
         const loc = { file: source.fileName, start: { line: pos.line + 1, column: pos.character + 1, offset: start } };
@@ -52,8 +53,11 @@ function build({ typescript: ts, sourceFile: source }) {
           && symbol(context) && symbol(context) === symbol(node.arguments[0]);
         if (!valid) diagnostics.push({ code: 'PULSE_HOST_EXTENSION_PLACEMENT', severity: 'error', loc,
           message: 'Bind the awaited operation to a local with the current handler context.' });
-        else {
-          used.add(operation);
+        else if (used.has(operation) && used.get(operation) !== name) {
+          diagnostics.push({ code: 'PULSE_HOST_EXTENSION_CONFLICT', severity: 'error', loc,
+            message: 'Select either lookup or lookupRequired for this cache build. Each profile requires its own grant.' });
+        } else {
+          used.set(operation, name);
           effects.push({ version: 'pulse.canonical-package-effect.v1', package: npmPackage, contractId,
             import: npmPackage, kind: 'host.extension', providerKind: 'host-extension', operation,
             capability: 'host.extension', providerRequirements: ['host.extension'], result: 'object', placement: 'variable',
@@ -67,6 +71,6 @@ function build({ typescript: ts, sourceFile: source }) {
   visit(source);
   const hasErrors = diagnostics.length > 0;
   return { artifact: { version: 'pulse.fastly-cache.v1', status: hasErrors ? 'error' : 'ok', contractId, package: npmPackage },
-    canonicalEffects: effects, realizationArtifacts: [...used].map(contribution), diagnostics, hasErrors };
+    canonicalEffects: effects, realizationArtifacts: [...used.values()].map(contribution), diagnostics, hasErrors };
 }
 module.exports = { build, contribution };

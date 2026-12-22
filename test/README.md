@@ -1,5 +1,11 @@
 # Installed Fastly Native consumer
 
+## RC.2 lookup profiles
+
+Use the [reviewed grants](lookup-grants.json) and a Pulse pack containing [the pre-send cleanup fix](https://github.com/pulse-compute/pulse/pull/691). The optional handler keeps `lookup` at 150 ms. The required handler uses `lookupRequired` at 400 ms. Each lowers to the same canonical `lookup` with a 250 ms reserve. The opt-in FC-R3 origin fallback below remains a separate 150 ms experiment. Historical pins and results describe their original builds.
+
+### Historical fixtures
+
 Start with the [FC-G0 decision table](qualification/support.md) for ownership, access checks, result GETs and cleanup. It distinguishes a clean cache timeout from a successful protected read. The hosted hold still applies.
 
 For the merged Pulse deadline fix, use the [FC-G1 pack and offline replay](qualification/fc-g1/README.md). Its pins are separate from the original FCQ-00 freeze.
@@ -11,13 +17,15 @@ The [FC-G3 interruption run](qualification/fc-g3/README.md) records recovery aft
 For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
 Use [FCQ-01 diagnostics](qualification/fcq-01/README.md) to inspect wait, release and delivery timing in a separate local build.
 See [FCQ-02](qualification/fcq-02/README.md) for the six-service transaction rehearsal and hosted QA procedure.
-For FC-R2, see the [required-read contract](required-read.md). Its reference cases run in `npm test`. FC-R3 adds an opt-in installed example. The original controls and hosted hold remain unchanged.
+For FC-R2, see the [required-read contract](required-read.md). Its reference cases run in `npm test`. FC-R3 adds an opt-in installed example. Use their recorded source revisions for historical comparisons.
+
+## Installed package checks
 
 Run this integration test when changing the cache lowerer, its runtime or the candidate Pulse toolchain. It checks explicit grants, Wasm import signatures, deadlines and ownership without an account or deployment. The faster `npm run test:contract` links Pulse source contracts and exercises lowering only.
 
 ## Prepare a trusted candidate
 
-Use Linux with tar, Node 24.18.0, npm 11 and Git. Start in fastly-cache. Use a clean sibling Pulse checkout at `fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62` for the initial comparison. The candidate still identifies itself as RC.1, so installing a matching version from npm would select different code.
+Use Linux with tar, Node 24.18.0, npm 11 and Git. Start in fastly-cache. Use a clean sibling Pulse checkout at `a6fdb964c6252899a600522569d37d6555634cd3`. The candidate still identifies itself as RC.1, so installing a matching version from npm would select different code.
 
 ```sh
 set -eu
@@ -69,12 +77,12 @@ This is local qualification only. Hosted capacity, cancellation and per-applicat
 
 ## Bounded cache decision · 19 December 2026
 
-**Proceed with cache-free Pulse RC.2 work. Keep hosted cache support and publication on hold.**
+This section records the earlier 150 ms build. Use the RC.2 profile matrix above for the current package.
 The [frozen candidate](qualification/fcq-00/README.md) at Pulse `acc87dcc` had 20 release packages.
 Installing the extension left the control handler unchanged at 24,463 Wasm bytes, 12 imports
 and zero cache grants. Repeat the isolation check below when the candidate changes.
 
-Keep the 150 ms wait and 250 ms reserve. A follower that times out drops its waiter.
+The original build used a 150 ms wait and 250 ms reserve. A follower that times out drops its waiter.
 Optional data can be omitted. A required value remains unavailable (503). Neither outcome
 authorizes a second fill or proves a policy denial.
 
@@ -105,7 +113,7 @@ Each run installs two independent projects with the same basename. The first use
 | --- | --- | --- |
 | `absent` | Cache-free handler without the package | No extension grant, use site, audit or cache function. The explicit 1 s deadline accounts for select and clock among 12 imports. |
 | `plain` | Identical handler with the package installed | Byte-identical source, config, plan, final Wasm, manifest and ordered import signatures. Equal report content after accounting for measured build times. |
-| `unused` | Add an unused import of all three operations | Same plan apart from source and plan digests. The only allowed Wasm difference is the embedded UTF-16 plan digest. The same grant and import exclusions apply. |
+| `unused` | Import both lookup profiles, fill and cancel without using them | Same plan apart from source and plan digests. The only allowed Wasm difference is the embedded UTF-16 plan digest. The same grant and import exclusions apply. |
 
 The CLI validates each raw report. The test checks the digest on its JSON replay before excluding the measured total, compilation, stage and compiler durations and their dependent evidence digest. It compares every other field for the identical-source pair. Both raw and replayed reports stay in their control directories. `isolation.json` records the stable comparison, while `receipt.json` keeps per-build hashes. A changed comparison across revisions needs investigation before making an isolation claim. The focused run omits the admission, fault and Viceroy scenarios.
 
@@ -113,15 +121,15 @@ The CLI validates each raw report. The test checks the digest on its JSON replay
 
 | Case | Expected result |
 | --- | --- |
-| Optional and required examples | The fixed lookup + fill grant permits two contributions and 25 imports, including nine cache functions. |
+| Optional and required examples | Each profile has a separate lookup + fill grant that permits two contributions and 25 imports, including nine cache functions. |
 | Cancel a miss | The lookup + cancel grant permits 23 imports. The unused fill import adds neither transaction insertion nor body abandonment. |
-| Missing pin, one changed hex digit, old bounded fixture pin, fill grant on the cancel handler, missing request deadline | Exit 3 with `PULSE_HOST_EXTENSION_BINDING`. |
+| Swapped profile pins, missing pin, one changed hex digit, old bounded fixture pin, fill grant on the cancel handler, missing request deadline | Exit 3 with `PULSE_HOST_EXTENSION_BINDING`. |
 | Node Native | Exit 3 with `PULSE_PROVIDER_CAPABILITY_UNSUPPORTED` for `host.extension`. |
-| Direct calls to all three installed JavaScript exports | Throw `PULSE_HOST_EXTENSION_TARGET`. |
+| Direct calls to all four installed JavaScript exports | Throw `PULSE_HOST_EXTENSION_TARGET`. |
 
 Rejected builds can leave a canonical compiler intermediate. The check rejects cache imports in that intermediate, any other Wasm output and any final Fastly Native manifest.
 
-The [reviewed literals](admission.mjs) cover two distinct operation sets under `pulse.fastly-cache`. Both include the lookup wait cap of 150 ms and continuation reserve of 250 ms. Lookup uses the host transaction cancellation import for cleanup even when the public cancel operation is unused. A change to the selected set, ABI, runtime or owner requires a fresh [contribution review](https://github.com/pulse-compute/pulse/blob/fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62/docs/contributing/package-lowerer-contract.md#host-extension-contribution-v1). Never refresh the literals automatically.
+The [packed contract test](contract.test.mjs) checks all four operation sets for each lookup profile against independent literals. Lookup uses the host transaction cancellation import for cleanup even when the public cancel operation is unused. A change to the selected set, ABI, runtime or owner requires a fresh [contribution review](https://github.com/pulse-compute/pulse/blob/fdfbd339569bc7dd447a98ab7f9ec6d1f8e5bb62/docs/contributing/package-lowerer-contract.md#host-extension-contribution-v1). Never refresh the literals automatically.
 
 [The import check](wasm-imports.mjs) runs in a separate Node process with experimental Wasm type reflection. It compares module, name, kind, multiplicity, parameter types and result types with an independent table. The test also checks the manifest and replayed host audit against those observed signatures. The controls use different application source, so their embedded plan identities can differ.
 
@@ -131,9 +139,9 @@ The same command runs [the boundary cases](boundary/cases.cjs) inside the tempor
 
 Two additional test-only builds of [the handler](boundary/handler.ts) use a [separate reviewed grant](boundary/probe.cjs) for lookup, fill and cancel. They depend on internal test hooks in the packed provider. They reuse an otherwise idle counter to observe acceptance and closure without exporting tickets or claims. Both builds stay outside the npm package.
 
-- The lookup cutoff is the earlier of start + 150 ms and original request deadline − 250 ms. Dispatch spends that allowance. The driver floors the remaining wait to whole milliseconds, skips a sub-tick wait and refuses a second wait. An empty wake ends the wait. Readiness exactly at the cutoff is late.
+- The lookup cutoff is the earlier of start + the selected cap and original request deadline − 250 ms. Dispatch spends that allowance. The driver floors the remaining wait to whole milliseconds, skips a sub-tick wait and refuses a second wait. An empty wake ends the wait. Readiness exactly at the cutoff is late.
 - A live soft timeout delivers once. Expiry or a failed or regressing clock suppresses late results and yields one 504. A synchronous host call can outlast the wait cap or even the request deadline. A successful publication may therefore coexist with a 504. The driver cannot interrupt the call or undo the write.
-- A miss carries a one-use reference across a backend await. A different key or a copy of its text leaves the original right intact. Fill and cancel consume it. The test checks generated driver order (revoke before dispose), closed guest state and the package's observed host calls separately. Explicit cancellation precedes the response. Normal disposal cancels and closes an unspent transaction after the response, even attempting close when cancellation fails.
+- A miss carries a one-use reference across a backend await. A different key or a copy of its text leaves the original right intact. Fill and cancel consume it. The test checks generated driver order (revoke before dispose), closed guest state and the package's observed host calls separately. Explicit cancellation precedes the response. Normal disposal cancels and closes an unspent transaction before downstream send, even attempting close when cancellation fails.
 - The replay probe deliberately tries to settle an already consumed ticket inside a trusted test hook. Both plans reject it at stage 171. In this candidate the cache-only plan sends 500. The plan containing a fetch restores the original settlement's saved error state and sends the original result once. Neither replay path calls the backend. This HTTP difference is an observation about internal instrumentation. The contract under test is one accepted delivery at most.
 
 ## Local Viceroy run
@@ -157,9 +165,9 @@ The same Viceroy command runs [12 scenarios](transactions/transactions.cjs) with
 | No room to wait | [Skip builds](transactions/variants.mjs) use unchanged example source with a 250 ms request budget. The reserve consumes the budget. No lookup or select occurs. Optional returns 200 `Home`, required returns 503 `Unavailable`. |
 | Owner publishes | Both followers enter select while the owner holds the miss. After release they read the published value. The final request is a hit. |
 | Waiters time out | Both finish before release. Each drops only its pending handle and uses the same fallback as a skip. The owner can still fill and the warm read succeeds. |
-| Origin fails | The origin responds 503. The owner sends 503 with an unspent claim, then disposal cancels and closes it. Exactly one follower gets a new miss and fills. The other follower and warm request read the value. |
+| Origin fails | The origin responds 503. Disposal cancels and closes the unspent claim before the owner sends 503. Exactly one follower gets a new miss and fills. The other follower and warm request read the value. |
 
-The last three scenarios run for both examples with a 1,000 ms budget. The [gated builds](transactions/variants.mjs) add a loopback fetch only on the owner's miss. They keep the key, grant, fallback branches, 150 ms wait cap and 250 ms reserve. The import audit allows the extra backend functions only in these builds. The gate waits for both followers' cache select entries. For timeout it also waits for their responses. The trace records line numbers around release to verify overlap without a fixed sleep. The wait's `ticks` value is the requested timeout in milliseconds. Scheduling and actual elapsed time can differ.
+The last three scenarios run for both examples with a 1,000 ms budget. The [gated builds](transactions/variants.mjs) add a loopback fetch only on the owner's miss. They keep the key, grant, fallback branches, profile-specific wait cap and 250 ms reserve. The import audit allows the extra backend functions only in these builds. The gate waits for both followers' cache select entries. For timeout it also waits for their responses. The trace records line numbers around release to verify overlap without a fixed sleep. The wait's `ticks` value is the requested timeout in milliseconds. Scheduling and actual elapsed time can differ.
 
 ### Uncertain writes
 

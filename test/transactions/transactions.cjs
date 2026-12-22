@@ -20,6 +20,7 @@ async function scenario(id, mode, steps) {
   const wasmFile = id === 'probe' ? join(output, 'probe.wasm') : join(output, id, 'main.wasm');
   report.wasm[id] = hash(wasmFile);
   const gated = id.endsWith('-gate');
+  const capMs = id.split('-')[0] === 'required' ? 400 : 150;
   const manifestFile = resolve('fastly.toml');
   let service, origin, releaseAfterLine, gateCalls = 0;
   const entered = Promise.withResolvers();
@@ -62,7 +63,7 @@ async function scenario(id, mode, steps) {
         const trace = await observe(service, rows => waiting.every(path => {
           const wait = rows.get(path)?.wait;
           return wait && (mode !== 'timeout' || wait.end);
-        }));
+        }), capMs);
         releaseAfterLine = trace.lines;
         assert(!gate.destroyed && !gate.writableEnded);
         if (mode === 'failure') gate.writeHead(503).end('failed');
@@ -74,7 +75,7 @@ async function scenario(id, mode, steps) {
       for (const step of steps) await get(step);
     }
     assert.equal(gateCalls, Number(gated));
-    const trace = await observe(service, rows => steps.every(([path]) => rows.get(path)?.done));
+    const trace = await observe(service, rows => steps.every(([path]) => rows.get(path)?.done), capMs);
     assert.equal(trace.requests.size, steps.length);
     const rows = requests.map(({ path, status, body, expected }) => {
       const row = trace.requests.get(path);
@@ -91,7 +92,7 @@ async function scenario(id, mode, steps) {
         if (row.mutation) assert(row.mutation.seq > releaseAfterLine, 'mutation before origin release');
       }
     }
-    report.scenarios.push({ id, mode, gateCalls, releaseAfterLine, requests: rows });
+    report.scenarios.push({ id, mode, capMs, gateCalls, releaseAfterLine, requests: rows });
   } catch (error) {
     console.error('Failed transaction scenario', id, mode);
     throw error;
@@ -118,7 +119,7 @@ async function main() {
     await scenario(id, 'cold and warm', [['/cold', 200, value, 'filled'], warm]);
     await scenario(id + '-skip', 'reserve only', [['/skip', ...fallback, 'skipped']]);
     for (const mode of ['publish', 'timeout', 'failure']) {
-      const owner = mode === 'failure' ? [503, 'Origin failed', 'disposed'] : [200, value, 'filled'];
+      const owner = mode === 'failure' ? [503, 'Origin failed', 'cancelled'] : [200, value, 'filled'];
       const follower = mode === 'timeout' ? [...fallback, 'timeout'] :
         mode === 'failure' ? [200, value, 'filled', 'hit'] : [200, value, 'hit'];
       await scenario(id + '-gate', mode, [

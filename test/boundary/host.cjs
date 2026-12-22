@@ -197,7 +197,7 @@ module.exports = function check(wasm, test) {
   }
   if (!test.trap) assert(!pending && !acquired && !owner && !writer, events.join(' '));
   assert.equal(events.join(' '), test.events);
-  if (test.events.includes('cancel')) assert.equal(cancelAfterSend, !!test.afterSend);
+  if (test.events.includes('cancel')) assert.equal(cancelAfterSend, false);
   assert.equal(clockFailed, !!test.clockError);
   assert.equal(ticks, test.ticks);
   assert.equal(published, test.events.includes('publish') ? 'Featured' : undefined);

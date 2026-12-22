@@ -22,8 +22,8 @@ test('package, contract, lowerer and named exports agree', () => {
   assert.equal(manifest.contractId, contract.contractId);
   for (const name of [contract.npmPackage, contract.authoring.import, contract.targets.native.lowerableSubpath,
     manifest.lowerableSubpath, manifest.compiler.builderOwner]) assert.equal(name, pkg.name);
-  assert.deepEqual(contract.authoring.symbols, ['lookup', 'fill', 'cancel']);
-  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'lookup']);
+  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'fill', 'cancel']);
+  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'lookup', 'lookupRequired']);
   assert.deepEqual(Object.keys(definitions), contract.authoring.symbols);
   assert.equal(contract.targets.javascript.status, 'unsupported');
   assert.equal(pkg.private, true);
@@ -36,6 +36,7 @@ test('JavaScript fails closed for every operation', () => {
 test('the asynchronous lookup owns a bounded wait and only misses carry a claim', () => {
   const { lookup, fill, cancel } = definitions;
   assert.deepEqual(lookup.wait, { version: 'bounded-wait.v1', capMs: 150, reserveMs: 250 });
+  assert.deepEqual(definitions.lookupRequired, { ...lookup, wait: { ...lookup.wait, capMs: 400 } });
   assert.equal(lookup.imports[0].name, 'transaction_lookup_async');
   assert.deepEqual(lookup.variants.map(v => v.status), ['hit', 'miss', 'bypass', 'error', 'timeout', 'skipped']);
   assert.deepEqual(lookup.variants.filter(v => v.fields.some(f => f.name === 'claim')).map(v => v.status), ['miss']);

@@ -5,7 +5,7 @@ const { once } = require('node:events');
 // Parse the local engine's request-scoped ABI trace. Sequence numbers are
 // stdout line numbers in a single process. The owner's backend can also
 // select, so only count a cache select before acquisition or waiter release.
-function snapshot(service) {
+function snapshot(service, capMs) {
   const lines = service.logs.stdout.split('\n');
   lines.pop(); // keep a partial line for the next snapshot
   const ids = new Map();
@@ -37,7 +37,7 @@ function snapshot(service) {
       } else {
         assert(!row.wait, 'renewed cache wait');
         const ticks = Number(args.match(/timeout_ms=(\d+)/)?.[1]);
-        assert(ticks > 0 && ticks <= 150, 'cache wait outside the package cap');
+        assert(ticks > 0 && ticks <= capMs, 'cache wait outside the package cap');
         row.wait = { seq, time, ticks };
         row.calls.push('select');
       }
@@ -52,10 +52,10 @@ function snapshot(service) {
   return { lines: lines.length, requests };
 }
 
-async function observe(service, ready) {
+async function observe(service, ready, capMs) {
   const signal = AbortSignal.timeout(4000);
   for (;;) {
-    const trace = snapshot(service);
+    const trace = snapshot(service, capMs);
     if (ready(trace.requests)) return trace;
     try { await once(service.child.stdout, 'data', { signal }); }
     catch (cause) {
@@ -71,8 +71,7 @@ const paths = {
   timeout: start + 'close_busy send_downstream',
   filled: acquired + 'transaction_insert close send_downstream',
   hit: acquired + 'get_length get_body close send_downstream',
-  cancelled: acquired + 'transaction_cancel close send_downstream',
-  disposed: acquired + 'send_downstream transaction_cancel close'
+  cancelled: acquired + 'transaction_cancel close send_downstream'
 };
 
 function verify(row, expected) {

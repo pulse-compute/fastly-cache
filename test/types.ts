@@ -1,4 +1,4 @@
-import { lookup, fill, cancel } from '@pulse-compute/fastly-cache';
+import { lookup, lookupRequired, fill, cancel } from '@pulse-compute/fastly-cache';
 
 async function read(ctx: object, key: string, content?: string) {
   const result = await lookup(ctx, key);
@@ -13,4 +13,11 @@ async function read(ctx: object, key: string, content?: string) {
   }
   // @ts-expect-error Arbitrary strings cannot satisfy the claim type.
   await fill(ctx, key, 'fake', 'text', 1);
+}
+
+async function required(ctx: object, key: string) {
+  const found: Awaited<ReturnType<typeof lookup>> = await lookupRequired(ctx, key);
+  if (found.status === 'miss') return cancel(ctx, key, found.claim);
+  // @ts-expect-error The request cannot choose its own wait cap.
+  await lookupRequired(ctx, key, 500);
 }

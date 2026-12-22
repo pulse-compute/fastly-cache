@@ -57,7 +57,8 @@ async function main() {
   });
   const wasm = Object.fromEntries(Object.entries(guests).map(([id, bytes]) => [id, hash(bytes)]));
   const recovery = await recover(join(output, 'probe.wasm'));
-  const report = { status: 'passed', returningSha256, wasm, requestMs: 1000, capMs: 150, reserveMs: 250,
+  const report = { status: 'passed', returningSha256, wasm, requestMs: 1000, reserveMs: 250,
+    capsMs: { optional: 150, required: 400, cancel: 150, probe: 150, 'cache-only': 150 },
     clockUnit: 'ns', selectUnit: 'ms', cases: rows, recovery };
   fs.writeFileSync(join(output, 'boundary.json'), JSON.stringify(report, null, 2) + '\n');
 }

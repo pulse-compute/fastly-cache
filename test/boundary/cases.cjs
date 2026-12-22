@@ -15,15 +15,22 @@ const gateway = 'Gateway Timeout';
 const cases = [];
 function add(name, events, body, options = {}) {
   cases.push({ name, guest: 'probe', events, body, lookups: 1, mutations: 0,
-    ticks: events.includes('select') ? 150 : undefined, ...options });
+    ticks: events.includes('select') ? (options.guest === 'required' ? 400 : 150) : undefined, ...options });
 }
 
-// Execute the original CLI builds without hooks. Different handlers must
-// see the same budget even when they choose different fallback responses.
+// The two CLI builds share a request deadline and reserve, with distinct caps.
 add('optional skip', '', 'Home', { guest: 'optional', prior: 750 * ms });
 add('required skip', '', 'Unavailable', { guest: 'required', prior: 750 * ms, status: 503 });
 add('optional timeout', drop, 'Home', { guest: 'optional', ...timeout });
-add('required timeout', drop, 'Unavailable', { guest: 'required', ...timeout, status: 503 });
+add('required timeout', drop, 'Unavailable', { guest: 'required', noReady: true, wake: 400 * ms, status: 503 });
+add('optional cutoff', drop, 'Home', { guest: 'optional', wake: 150 * ms });
+add('required after optional cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 225 * ms });
+add('required just before cutoff', hit, 'Featured', { guest: 'required', hit: true, wake: 400 * ms - 1 });
+add('required at cutoff', drop, 'Unavailable', { guest: 'required', wake: 400 * ms, status: 503 });
+add('required after cutoff', drop, 'Unavailable', { guest: 'required', wake: 400 * ms + 1, status: 503 });
+add('required reserve and dispatch', drop, 'Unavailable', {
+  guest: 'required', prior: 400 * ms, dispatch: 40 * ms + 1, ticks: 309, wake: 310 * ms - 1, status: 503
+});
 add('optional fill', filled, 'Home / Featured', { guest: 'optional' });
 add('required hit', hit, 'Featured', { guest: 'required', hit: true });
 add('explicit cancel', cancelled, 'cancelled', { guest: 'cancel' });
@@ -55,7 +62,7 @@ add('replay timeout with fetch in plan', drop, 'timeout', { ...timeout, ...repla
 add('replay owner with fetch in plan', filled, 'filled', { ...replay, mutations: 1 });
 const cacheOnly = { guest: 'cache-only', path: '/replay', guard: 171 };
 add('replay timeout in cache-only plan', drop, null, { ...timeout, ...cacheOnly });
-add('replay owner in cache-only plan', cancelled, null, { ...cacheOnly, afterSend: true });
+add('replay owner in cache-only plan', cancelled, null, cacheOnly);
 
 add('clock fails before dispatch', '', gateway, { ...hard, clockError: 'request' });
 add('hard expiry before dispatch', '', gateway, { ...hard, prior: 1000 * ms });
@@ -73,13 +80,13 @@ add('publication outlives deadline', filled, gateway, { status: 504, block: 'pub
 
 add('claim survives backend await', known + ' fetch insert write publish close', 'filled:Featured', { path: '/await', fetches: 1, mutations: 1 });
 add('expiry across backend await', known + ' fetch cancel close', gateway,
-  { path: '/await', fetches: 1, block: 'fetch', delay: 970 * ms, status: 504, afterSend: true });
+  { path: '/await', fetches: 1, block: 'fetch', delay: 970 * ms, status: 504 });
 add('wrong key cannot consume right', filled, 'filled', { path: '/wrong', mutations: 3 });
 add('equal string has no authority', filled, 'filled', { path: '/copy', mutations: 1, witness: 'copied reference' });
 add('fill then reuse', filled, 'filled:claim:claim', { path: '/duplicate', mutations: 3 });
 add('cancel then reuse', cancelled, 'cancelled:claim:claim', { path: '/cancel', mutations: 3 });
-add('close with unspent claim', cancelled, 'early', { path: '/early', afterSend: true });
-add('failed disposal still revokes', cancelled, 'early', { path: '/early', afterSend: true, fail: 'cancel', cleanup: true });
+add('close with unspent claim', cancelled, 'early', { path: '/early' });
+add('failed disposal still revokes', cancelled, 'early', { path: '/early', fail: 'cancel', cleanup: true });
 add('trap with live owner', known, null, { path: '/trap', trap: true });
 add('fresh instance after trap', filled, 'filled', { mutations: 1 });
 // Check both the public responses and the diagnostic returned to the
