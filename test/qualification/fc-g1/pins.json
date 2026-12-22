@@ -1,0 +1,77 @@
+{
+  "schema": "fastly-cache.fc-g1.v1",
+  "pulse": {
+    "merged": "771db6d91908c2f62fbf79172bb00c923571f7f8",
+    "sourceTree": "57d6bc41913d47de3f53d6eaa8bcf69bb20e98af",
+    "build": "7ff11e9fd7bfc50ffd2d6c655d2adc3b7bb408b0",
+    "run": 50922020959,
+    "artifact": 17488164745,
+    "zipSha256": "e17debb629bdab97179fae720ca60fb4bbdeb1a157e63075ee224e86bdc15059",
+    "manifestSha256": "1f77da22186d875ebc3c1db53459c78329e29c1271e78dfb4eb1e2976ba26113",
+    "catalogSha256": "b69917060c865b3eed84e0ab6fceddfb2e9e8a7cba9d5b88c4f1a46057252a9a",
+    "packages": {
+      "@pulse-compute/assets": "84a51b4f8edb727b87ece50c455ee22593c5d74252df633200f18ffde308102f",
+      "@pulse-compute/cli": "0dbd2ff132f92b07c0d335858a06c2da6db8709f418ac1e210fc584127f98997",
+      "@pulse-compute/crypto": "a3ec8a3ec8710b4e53f26a7e5cf8352240f4712adc94738a534379bfa18fd359",
+      "@pulse-compute/entities": "7da4d563146a683491401ba2ed4e45b6711e0a35f5a23171c01b3c001a7f1f2c",
+      "@pulse-compute/grip": "13736dff9027e3497d2477a4943448e86cc923af34ed143cb4f5a55ccf2eb235",
+      "@pulse-compute/jwt": "2cfe5d1e02541b43e4a0c892ef7e3fea4e7de90f44348bebe9543b6eba453723",
+      "@pulse-compute/mcp": "8fe901b7d8ac7d05bcd9deb4b754a955a2572ca051fc84f4273b631aa0fbed24",
+      "@pulse-compute/provider-fastly": "b268f77a7f7c3652362161163d5c11a6af8f3081e32dd50c6ab705d739e4d747",
+      "@pulse-compute/provider-node": "7a585e0358c8f9b7c1aa808ef7dd92f4cd84b93e1a551f3d98b548f54de20680",
+      "@pulse-compute/pulse": "b278f6931727e50efeacc5f778a2071a351cc16d669fdeb8a6b1e18c5d7dc248",
+      "@pulse-compute/runtime": "e8696f9c039e4d43fe254b5d85c7f81bed52a2dd9f493417a44e9fedfac92fbc",
+      "@pulse-compute/s3": "2cbe3c7c08891215c07eec9edacf9d70866f04e801cddf1cb23a857ea549638e",
+      "@pulse-compute/wasm-build-support": "c736a3c4cc383240428da44130ce368136c0d45c744453aecc7c39e420cff374",
+      "@pulse-compute/wasm-compiler": "6397c0f7abbd78981e8de91ba2362158b76ede4c8db68634340b6c318c485a03",
+      "@pulse-compute/wasm-contracts": "05318114f32399ee7947a20041f88583d487c33e280d5547f439995832d22cbd",
+      "@pulse-compute/wasm-guest-link": "3765d2ad5ee9d4046576a45ac819759a534faa50a1b6a038ad323320793b8db9",
+      "@pulse-compute/wasm-host-runtime": "1ab900a42f15b3b9ef734a0b1b7b5baed341e4bdb728a36475c8f220aa206f2a",
+      "@pulse-compute/wasm-library-kit": "b34748dc8b33131433f274d620a3d9621f46a777e43547dc33fe35119e68e6f5",
+      "@pulse-compute/wasm-runtime-core-as": "a806e906b64c3c1f53c0ddd317e2251bfa1b02acd166e69f55bd068bebc302af",
+      "@pulse-compute/wasm-schema-json": "e637ad90d88d90b658068533daa9e9354e4d1707a1807237e9c8d500edd2a5a1"
+    }
+  },
+  "cache": {
+    "start": "409eac4c76de5a7a051c2706c3add8dc4ca0fa3e",
+    "merged": "3c3c17418398989e2bff204acd38cd2b9ccf0767",
+    "sourceTree": "45cb7ebe96c902cbd6849d30786d684d242d2885",
+    "archiveSha256": "3c578d58e7a0baf9564194e4d589d888535ca05cf94b300f57773f3dbc1cbecb",
+    "runtimes": {
+      "cancel": "695155db94e317f6476ed34ff28c8cda572364058b41ceb926e1a6e0e0e448df",
+      "fill": "65ce0c73c2bb9d04085ad2d3c40a501c4ba5bdcb22ad18d85d27a2f104f10c73",
+      "lookup": "13173d765be09b8e412dc4ac70e3d079f95d06c776515b6c57c6fc7a908dc7f9"
+    },
+    "grants": {
+      "lookupFill": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d",
+      "lookupCancel": "25e2a3be52823a740e04e5eedf14d7f5a7f626f8acd3181769a3779100e5bc86",
+      "lookupFillCancel": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8"
+    }
+  },
+  "healthControl": {
+    "tarball": "7d39df887047764e9254c77a41e4fd9266ca9f90d589ba6a480135684bf89012",
+    "runtime": "f86573520b4ab8b0251ba692bc96bb26a34051385411fbc9548cd7ee488932aa",
+    "grant": "f5a8ec88e1fcf076c23a1edccb63f054c435b92c56bfeed63e1e9e67e14fbd51"
+  },
+  "locks": {
+    "bare": "b963659fe6ead25a9538204512a52f10356218a5fe60842c11dab020c1f2eaa0",
+    "both": "656d13d4add37be0fb3baf22fe19ee8eeada69eaadc6a9842a5b08563b0ddc96",
+    "cache": "30a7bd3f0e3a30a12721fbdd707e1854814a3952e5749a39297e289f27a0695c",
+    "health": "df3122d169bf6508d23af942873f0a9359914aa58ae6ecbd5df31aae08d6d7d9"
+  },
+  "tools": {
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "viceroy": "0.22.0",
+    "viceroySha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32"
+  },
+  "evidence": {
+    "indexSha256": "1e1c09b855000f030516314763163647740a5ad973c17fd4c1750c36505331ec",
+    "files": 918,
+    "controlsSha256": "4099d215ce7f5c9cd588a9edc5d5cf618a6a324e2014413a18e834ba74e35667",
+    "abiSha256": "16b862a7e0fde9012f72d8de715e27c17bf3f78209e2295710b141a5fe01a8b0",
+    "receiptSha256": "0c1a3108ab91b8a3a7ddce5167dbefe2e7d301ff7cbc8dcb9cb0df562384629c",
+    "identitySha256": "379c8266400fd7ac663e47d178a78dbbbe71d1210924c93774081c945c7fe197",
+    "freezeSha256": "7c32d13b125131feb6bf9edb30d6f93ceb2ac50b7bf16e80fec0d840829d719f"
+  }
+}

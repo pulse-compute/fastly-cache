@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import './required-read.cases.mjs';
 import './qualification/support.cases.mjs';
+import './qualification/fc-g1/verify.cases.mjs';
 import ts from 'typescript';
 import * as api from '@pulse-compute/fastly-cache';
 
