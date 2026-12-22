@@ -1,0 +1,270 @@
+{
+  "cache": {
+    "filled": 7,
+    "hit": 233
+  },
+  "distinctTraces": 264,
+  "latencyMs": {
+    "headers": {
+      "DEN": {
+        "control": {
+          "p100": 213,
+          "p50": 5,
+          "p95": 119
+        },
+        "observed": {
+          "p100": 160,
+          "p50": 8,
+          "p95": 72
+        },
+        "observed-control": {
+          "p100": 157,
+          "p50": 2,
+          "p95": 67
+        },
+        "observed-off": {
+          "p100": 156,
+          "p50": 3,
+          "p95": 66
+        },
+        "off": {
+          "p100": 490,
+          "p50": 4,
+          "p95": 74
+        },
+        "off-control": {
+          "p100": 431,
+          "p50": 0,
+          "p95": 33
+        }
+      },
+      "IAD": {
+        "control": {
+          "p100": 329,
+          "p50": 62,
+          "p95": 244
+        },
+        "observed": {
+          "p100": 307,
+          "p50": 60,
+          "p95": 201
+        },
+        "observed-control": {
+          "p100": 175,
+          "p50": 2,
+          "p95": 158
+        },
+        "observed-off": {
+          "p100": 172,
+          "p50": -1,
+          "p95": 102
+        },
+        "off": {
+          "p100": 271,
+          "p50": 67,
+          "p95": 210
+        },
+        "off-control": {
+          "p100": 221,
+          "p50": 0,
+          "p95": 172
+        }
+      },
+      "LHR": {
+        "control": {
+          "p100": 144,
+          "p50": 4,
+          "p95": 70
+        },
+        "observed": {
+          "p100": 172,
+          "p50": 7,
+          "p95": 81
+        },
+        "observed-control": {
+          "p100": 168,
+          "p50": 2,
+          "p95": 75
+        },
+        "observed-off": {
+          "p100": 168,
+          "p50": 2,
+          "p95": 76
+        },
+        "off": {
+          "p100": 986,
+          "p50": 4,
+          "p95": 174
+        },
+        "off-control": {
+          "p100": 938,
+          "p50": 0,
+          "p95": 131
+        }
+      }
+    },
+    "log": {
+      "DEN": {
+        "control": {
+          "p100": 171,
+          "p50": 4,
+          "p95": 131
+        },
+        "observed": {
+          "p100": 137,
+          "p50": 6,
+          "p95": 60
+        },
+        "observed-control": {
+          "p100": 133,
+          "p50": 1,
+          "p95": 14
+        },
+        "observed-off": {
+          "p100": 133,
+          "p50": 1,
+          "p95": 32
+        },
+        "off": {
+          "p100": 82,
+          "p50": 4,
+          "p95": 27
+        },
+        "off-control": {
+          "p100": 63,
+          "p50": 0,
+          "p95": 4
+        }
+      },
+      "IAD": {
+        "control": {
+          "p100": 244,
+          "p50": 8,
+          "p95": 178
+        },
+        "observed": {
+          "p100": 233,
+          "p50": 9,
+          "p95": 163
+        },
+        "observed-control": {
+          "p100": 156,
+          "p50": 0,
+          "p95": 113
+        },
+        "observed-off": {
+          "p100": 180,
+          "p50": 0,
+          "p95": 131
+        },
+        "off": {
+          "p100": 327,
+          "p50": 9,
+          "p95": 214
+        },
+        "off-control": {
+          "p100": 320,
+          "p50": 0,
+          "p95": 155
+        }
+      },
+      "LHR": {
+        "control": {
+          "p100": 171,
+          "p50": 4,
+          "p95": 91
+        },
+        "observed": {
+          "p100": 176,
+          "p50": 4,
+          "p95": 79
+        },
+        "observed-control": {
+          "p100": 153,
+          "p50": 1,
+          "p95": 71
+        },
+        "observed-off": {
+          "p100": 162,
+          "p50": -1,
+          "p95": 30
+        },
+        "off": {
+          "p100": 190,
+          "p50": 6,
+          "p95": 162
+        },
+        "off-control": {
+          "p100": 167,
+          "p50": 1,
+          "p95": 153
+        }
+      }
+    }
+  },
+  "mobileTabletBot": {
+    "0": {
+      "true/false/unknown": 66
+    },
+    "1": {
+      "true/true/unknown": 66
+    },
+    "2": {
+      "false/false/unknown": 66
+    },
+    "3": {
+      "unknown/unknown/unknown": 66
+    }
+  },
+  "parityPairs": 24,
+  "peerGeo": {
+    "DEN": {
+      "US/CO": 88
+    },
+    "IAD": {
+      "US/VA": 88
+    },
+    "LHR": {
+      "GB/LND": 32,
+      "US/TX": 56
+    }
+  },
+  "readinessBatches": 38,
+  "readinessErrors": 13,
+  "requests": 1344,
+  "scoredBatches": 78,
+  "servicesRetired": 7,
+  "sites": {
+    "driver": [
+      "DEN",
+      "US-Central"
+    ],
+    "iad": [
+      "IAD",
+      "US-East"
+    ],
+    "lhr": [
+      "LHR",
+      "EU-West"
+    ]
+  },
+  "storesRetired": 2,
+  "wasm": {
+    "control": {
+      "bytes": 36482,
+      "sha256": "a79b320253aab2e786e0fe2635ebee4ec99fa19988c05a92869cb1085025258d"
+    },
+    "driver": {
+      "bytes": 11519452,
+      "sha256": "ba6522bf80de066daf10b42e8f13d3ef05348eed56616c351944e1ecbb2d57c5"
+    },
+    "js": {
+      "bytes": 16429677,
+      "sha256": "2b1904407e8c791b8fe07efd6ebabddb0ab5da2c13ef08ab120468ae3d87af05"
+    },
+    "observed": {
+      "bytes": 43907,
+      "sha256": "7161759a73f7ea9c8f729aa82d0d73736cb31a7f4b869bdc1b39c3076a79034b"
+    }
+  }
+}
