@@ -52,17 +52,18 @@ test('the Pulse carrier accepts the complete bounded set and checks operation ow
   assert.throws(() => host.returning.checkSet(rows.slice(1)), { code: 'PULSE_HOST_EXTENSION_PLACEMENT' });
 });
 
-test('both examples lower with only the two referenced operations', () => {
-  for (const example of ['optional', 'required']) {
+test('reader examples lower only the selected cache operations', () => {
+  for (const example of ['optional', 'required', 'observed']) {
+    const expected = example === 'observed' ? ['lookup', 'cancel', 'fill'] : ['lookup', 'fill'];
     const source = readFileSync(new URL('../examples/' + example + '.ts', import.meta.url), 'utf8');
     const result = lower(source);
     assert.deepEqual(result.diagnostics, []);
     const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
-    assert.deepEqual(verified.map(a => a.data.operation), ['lookup', 'fill']);
-    assert.equal(verified[0].data.definition.wait.capMs, example === 'required' ? 1000 : 150);
+    assert.deepEqual(verified.map(a => a.data.operation), expected);
+    assert.equal(verified[0].data.definition.wait.capMs, example === 'optional' ? 150 : 1000);
     host.returning.checkSet(verified.map(a => a.data));
     host.returning.checkPackageEffects(result.canonicalEffects, verified);
-    assert.deepEqual(result.canonicalEffects.map(e => e.operation), ['lookup', 'fill']);
+    assert.deepEqual(result.canonicalEffects.map(e => e.operation), expected);
   }
 });
 

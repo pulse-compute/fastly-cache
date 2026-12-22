@@ -1,5 +1,5 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
-import { cache, cases, checkAdmission, grant } from './admission.mjs';
+import { cache, cases, checkAdmission, grant, observed } from './admission.mjs';
 import { checkIsolation, checkRelease, checkDependencies } from './isolation.mjs';
 import { variants } from './transactions/variants.mjs';
 import assert from 'node:assert/strict';
@@ -12,8 +12,9 @@ import { basename, join, relative, resolve, sep } from 'node:path';
 
 const isolationOnly = process.argv[4] === '--isolation-only';
 const requiredRead = process.argv[4] === '--required-read';
-assert.equal(process.argv.length, isolationOnly || requiredRead ? 5 : 4,
-  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read]');
+const observe = process.argv[4] === '--observations';
+assert.equal(process.argv.length, isolationOnly || requiredRead || observe ? 5 : 4,
+  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read | --observations]');
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
@@ -47,6 +48,18 @@ function requiredOrigin(dir) {
     result.loopback = { binary, rows };
   }
   return result;
+}
+
+function observations(dir, build) {
+  for (const file of ['host.cjs', 'observations.cjs']) {
+    fs.copyFileSync(join(import.meta.dirname, 'boundary', file), join(dir, file));
+  }
+  run(dir, process.execPath, '--no-global-search-paths', 'observations.cjs', output);
+  const report = join(output, 'observations.json');
+  const { wasm, cases, local } = read(report);
+  assert.equal(wasm, build.wasm);
+  console.log('Passed', cases.length, 'observation cases. Viceroy', local.status);
+  return { report: hash(report), cases: cases.length, local };
 }
 
 function boundary(dir, builds) {
@@ -306,7 +319,12 @@ try {
   write(join(output, 'isolation.json'), isolation);
   receipt.isolation = { report: hash(join(output, 'isolation.json')), control };
   console.log('Passed cache isolation', control.wasm);
-  if (!isolationOnly) {
+  if (observe) {
+    receipt.grant = observed.pin;
+    const reader = build(dir, observed);
+    receipt.builds.push(reader);
+    receipt.observations = observations(dir, reader);
+  } else if (!isolationOnly) {
     receipt.grant = grant;
     // Direct calls through the installed JavaScript facade must stay unsupported.
     run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
@@ -322,7 +340,7 @@ try {
     }
   }
   receipt.builds.push(...controls);
-  if (!isolationOnly) {
+  if (!isolationOnly && !observe) {
     fs.copyFileSync(join(output, 'optional/config.ts'), join(output, 'config.ts'));
     receipt.boundary = boundary(dir, receipt.builds);
     if (requiredRead) receipt.requiredOrigin = requiredOrigin(dir);

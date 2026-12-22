@@ -62,6 +62,22 @@ The [type declarations](index.d.ts) define the full result unions. The readiness
 - Keep credentials and personalized data out of shared keys and values. For protected data, authorize before lookup and recheck access and revision after waiting or fetching. Cancel a retained claim if the value is no longer eligible.
 - The package owns its API, lowering and cache operations. Pulse owns provider admission, readiness, deadline enforcement and the execution lifecycle. The handler owns access policy and the response. Direct JavaScript calls throw `PULSE_HOST_EXTENSION_TARGET`.
 
+## Observing a cache read
+
+The [observed reader](examples/observed.ts) uses the existing Pulse logger and response headers with [Pulse #694](https://github.com/pulse-compute/pulse/pull/694) or later on Fastly Native. It checks the published revision before and after the required lookup. A revoked owner cancels its claim. The example uses the reviewed `lookupRequired` + `fill` + `cancel` grant and a 4 s request budget.
+
+Set `published` to `r1` in the service's `pulse_config` Config Store for this example. In the same store, choose `cache_observation` for the service.
+
+| Value | Behavior |
+| --- | --- |
+| Missing or unrecognized | Skip metadata reads, logs and diagnostic headers. |
+| `log` | Emit one `cache.read.v1` line after lookup or settlement, including cache failures. |
+| `headers` | Also attach the current observations to successful responses. Use only on a restricted diagnostic service. |
+
+The line records the cache outcome, execution POP and region, sandbox trace ID, connecting peer's country and subdivision, and mobile, tablet and bot hints. Missing fields become `unknown`. A sandbox can serve multiple requests, a relay can be the peer and a client can choose its User-Agent. Keep these observations out of access decisions and cache keys.
+
+Only the revision text enters the cache. The handler builds a fresh `private, no-store` response for every request. A client cannot turn on diagnostics. A denied or changed revision produces neither observations nor diagnostic headers. See the [installed replay](test/README.md#observed-reader) for the header names and test procedure.
+
 ## Development
 
 Use Node 24 and npm. The first command sequence checks the package contract, named imports, diagnostics, JavaScript behavior and TypeScript claim types.

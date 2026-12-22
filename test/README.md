@@ -12,6 +12,22 @@ node test/installed.mjs /absolute/path/to/pulse-packs /absolute/path/to/new-resu
 
 The installed check rejects the previous 400 ms grant and exercises the 1,000 ms cutoff, the shortened 750 ms allowance with 1 s left, and the 755.628 ms sibling wait observed during qualification.
 
+### Observed reader
+
+Use a trusted local Pulse pack built from `6baa703cc1a31aa8df58688506ef6f005286d46c` ([#694](https://github.com/pulse-compute/pulse/pull/694)). That source still carries the RC.1 version string. The published RC.1 packages lack these metadata fields. Pack the exact source using `node scripts/pack-release.cjs --out /absolute/path/to/pulse-packs` in the prepared Pulse checkout. Then run from this repository with Node 24.
+
+```sh
+PULSE_VICEROY_BIN=/absolute/path/to/viceroy \
+  node test/installed.mjs /absolute/path/to/pulse-packs /absolute/path/to/new-results --observations
+```
+
+This focused run checks package isolation, import signatures, the reviewed required-reader grant and the final Wasm. It writes `observations.json` and records its hash in `receipt.json`. Without `PULSE_VICEROY_BIN` the local engine replay is marked skipped. The default installed suite remains separate.
+
+- The controlled host varies POP, trace, geo and device values, verifies the exact shared key and bytes, and checks that cache settlement precedes metadata reads. It covers delayed hits, missing hints, disabled and log-only modes, denied and revoked revisions, cancellation, invalid data, timeout, skip and an uncertain write.
+- Viceroy 0.22.0 serves one fill followed by three hits on the same key. A phone, tablet, unmapped agent and repeat phone receive identical bodies. Each response and log must reflect the current device, even when the request includes conflicting diagnostic headers.
+
+In `headers` mode the success response reports `x-pulse-cache`, `x-pulse-pop`, `x-pulse-region`, `x-pulse-trace-id`, `x-pulse-country`, `x-pulse-subdivision`, `x-pulse-mobile`, `x-pulse-tablet` and `x-pulse-bot`. All responses carry `cache-control: private, no-store`. The log and headers exclude raw addresses, User-Agent text and cache contents. This replay establishes local behavior only.
+
 ### Historical fixtures
 
 Start with the [FC-G0 decision table](qualification/support.md) for ownership, access checks, result GETs and cleanup. It distinguishes a clean cache timeout from a successful protected read. The hosted hold still applies.
