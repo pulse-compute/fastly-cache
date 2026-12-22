@@ -122,7 +122,29 @@ function stage(dir, withCache) {
   write(join(dir, 'package.json'), { name: 'installed-cache-check', private: true, dependencies, overrides });
   // A missing Pulse dependency must never resolve to the published RC.1.
   fs.writeFileSync(join(dir, '.npmrc'), '@pulse-compute:registry=http://127.0.0.1:1/\n');
-  run(dir, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline', '--fetch-retries=1', '--fetch-retry-mintimeout=1000');
+  // Replay a reviewed dependency closure without resolving registry metadata.
+  // The release manifest, archive and installed-byte checks still apply.
+  const locks = env.FASTLY_CACHE_LOCKS;
+  if (locks) {
+    const pins = read(join(import.meta.dirname, 'qualification/fc-g1/pins.json'));
+    const arm = withCache ? 'cache' : 'bare';
+    const lock = join(resolve(locks), arm + '.json');
+    assert.equal(hash(lock), pins.locks[arm], arm + ' lock changed');
+    assert.equal(hash(join(pack, 'pulse-release-manifest.json')), pins.pulse.manifestSha256);
+    const { lockfileVersion, packages: entries } = read(lock);
+    assert.equal(lockfileVersion, 3);
+    assert.deepEqual(entries[''].dependencies, dependencies);
+    for (const { name, tarball, integrity } of packages) {
+      const e = entries['node_modules/' + name];
+      assert.equal(e.resolved, 'file:packs/' + tarball);
+      assert.equal(e.integrity, integrity, name + ' lock integrity');
+    }
+    fs.copyFileSync(lock, join(dir, 'package-lock.json'));
+    run(dir, 'npm', 'ci', '--offline', '--ignore-scripts', '--no-audit', '--no-fund');
+    assert.equal(hash(join(dir, 'package-lock.json')), pins.locks[arm]);
+  } else {
+    run(dir, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline', '--fetch-retries=1', '--fetch-retry-mintimeout=1000');
+  }
   fs.copyFileSync(join(dir, 'package-lock.json'), join(output, withCache ? 'package-lock.json' : 'absent-lock.json'));
   return packages.map(({name, version, tarball, sha256, integrity}) => ({name, version, tarball, sha256, integrity}));
 }

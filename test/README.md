@@ -2,6 +2,8 @@
 
 Start with the [FC-G0 decision table](qualification/support.md) for ownership, access checks, result GETs and cleanup. It distinguishes a clean cache timeout from a successful protected read. The hosted hold still applies.
 
+For the merged Pulse deadline fix, use the [FC-G1 pack and offline replay](qualification/fc-g1/README.md). Its pins are separate from the original FCQ-00 freeze.
+
 For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
 Use [FCQ-01 diagnostics](qualification/fcq-01/README.md) to inspect wait, release and delivery timing in a separate local build.
 See [FCQ-02](qualification/fcq-02/README.md) for the six-service transaction rehearsal and hosted QA procedure.
