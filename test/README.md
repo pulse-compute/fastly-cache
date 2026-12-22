@@ -28,6 +28,8 @@ This focused run checks package isolation, import signatures, the reviewed requi
 
 In `headers` mode the success response reports `x-pulse-cache`, `x-pulse-pop`, `x-pulse-region`, `x-pulse-trace-id`, `x-pulse-country`, `x-pulse-subdivision`, `x-pulse-mobile`, `x-pulse-tablet` and `x-pulse-bot`. All responses carry `cache-control: private, no-store`. The log and headers exclude raw addresses, User-Agent text and cache contents. This replay establishes local behavior only.
 
+See [FC-META-05](qualification/fc-meta-05/README.md) for the hosted three-POP comparison, Wasm sizes, timing samples and replay instructions.
+
 ### Historical fixtures
 
 Start with the [FC-G0 decision table](qualification/support.md) for ownership, access checks, result GETs and cleanup. It distinguishes a clean cache timeout from a successful protected read. The hosted hold still applies.
