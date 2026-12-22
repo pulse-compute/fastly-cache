@@ -14,7 +14,7 @@ The installed check rejects the previous 400 ms grant and exercises the 1,000 ms
 
 ### Core Cache ABI baseline
 
-[FC-ABI-00](qualification/fc-abi-00/README.md) pins the original readers, their grants, full Wasm imports and local execution evidence. Use this control for the ABI sprint.
+[FC-ABI-00](qualification/fc-abi-00/README.md) pins the original readers, their grants, full Wasm imports and local execution evidence. Use this control for the ABI sprint. [FC-ABI-01](qualification/fc-abi-01/README.md) records the six-call host matrix and proposed opt-in builds.
 
 ### Observed reader
 
