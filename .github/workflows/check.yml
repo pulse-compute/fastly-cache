@@ -28,6 +28,8 @@ jobs:
         run: node --test test/isolation.test.mjs
       - name: Check offline cache qualification policy
         run: node --test test/qualification/review.test.cjs test/qualification/fcq-00/verify.test.cjs test/qualification/fcq-01/trace.test.cjs
+      - name: Replay Core Cache ABI inventory
+        run: node --test test/qualification/fc-abi-00/inventory.test.mjs
       - name: Check hosted cache evidence and cleanup controls
         run: node --test test/qualification/fcq-02/qualification.test.cjs
       - name: Fetch the pinned Pulse contract

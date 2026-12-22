@@ -12,6 +12,10 @@ node test/installed.mjs /absolute/path/to/pulse-packs /absolute/path/to/new-resu
 
 The installed check rejects the previous 400 ms grant and exercises the 1,000 ms cutoff, the shortened 750 ms allowance with 1 s left, and the 755.628 ms sibling wait observed during qualification.
 
+### Core Cache ABI baseline
+
+[FC-ABI-00](qualification/fc-abi-00/README.md) pins the original readers, their grants, full Wasm imports and local execution evidence. Use this control for the ABI sprint.
+
 ### Observed reader
 
 Use a trusted local Pulse pack built from `6baa703cc1a31aa8df58688506ef6f005286d46c` ([#694](https://github.com/pulse-compute/pulse/pull/694)). That source still carries the RC.1 version string. The published RC.1 packages lack these metadata fields. Pack the exact source using `node scripts/pack-release.cjs --out /absolute/path/to/pulse-packs` in the prepared Pulse checkout. Then run from this repository with Node 24.

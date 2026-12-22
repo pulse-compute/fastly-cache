@@ -1,0 +1,876 @@
+{
+  "pins": {
+    "cache": "415d42b575b591d1f930a88d6d89f26d99d8f533",
+    "pulse": "6baa703cc1a31aa8df58688506ef6f005286d46c",
+    "pulsePackManifest": "4b5ee9cc9c366388f18c7cdeefc9e0f240d3b8016b6da2886d04e115f77632e0",
+    "cacheTarball": "f99b1a5bb0624e14b74792969c2df5062003defd87f482f2c9497dcf66fb89c6",
+    "viceroyAbi": "37aca793446b1a1cc572a66118e75577b4d61406",
+    "witxSha256": "e4ec663410f873159e46831d647e69a48ee73fe79fa6430c99a8c3b89c0c0828"
+  },
+  "tools": {
+    "node": "v24.18.0",
+    "npm": "11.21.3",
+    "viceroy": "0.22.0",
+    "viceroySha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32"
+  },
+  "summary": {
+    "implemented": 9,
+    "adjusted": 18,
+    "full": 29,
+    "hosted": "not measured",
+    "exercised": {
+      "cache_busy_handle_wait": [
+        "cancelled",
+        "filled",
+        "hit"
+      ],
+      "close": [
+        "cancelled",
+        "filled",
+        "hit"
+      ],
+      "close_busy": [
+        "timeout"
+      ],
+      "get_body": [
+        "hit"
+      ],
+      "get_length": [
+        "hit"
+      ],
+      "get_state": [
+        "cancelled",
+        "filled",
+        "hit"
+      ],
+      "transaction_cancel": [
+        "cancelled"
+      ],
+      "transaction_insert": [
+        "filled"
+      ],
+      "transaction_lookup_async": [
+        "cancelled",
+        "filled",
+        "hit",
+        "timeout"
+      ]
+    },
+    "planned": [
+      "get_age_ns",
+      "get_max_age_ns",
+      "get_hits",
+      "get_stale_while_revalidate_ns",
+      "get_user_metadata",
+      "transaction_update"
+    ],
+    "deferred": [
+      "lookup",
+      "insert",
+      "transaction_insert_and_stream_back"
+    ],
+    "excluded": [
+      "transaction_lookup",
+      "replace",
+      "replace_insert",
+      "replace_get_age_ns",
+      "replace_get_body",
+      "replace_get_hits",
+      "replace_get_length",
+      "replace_get_max_age_ns",
+      "replace_get_stale_while_revalidate_ns",
+      "replace_get_state",
+      "replace_get_user_metadata"
+    ]
+  },
+  "options": {
+    "transaction_lookup_async": {
+      "mask": 0,
+      "flags": []
+    },
+    "get_body": {
+      "mask": 0,
+      "flags": []
+    },
+    "transaction_insert": {
+      "mask": 64,
+      "flags": [
+        "length"
+      ],
+      "required": [
+        "max_age_ns"
+      ]
+    }
+  },
+  "tests": {
+    "status": "passed",
+    "boundaryCases": 70,
+    "recovery": [
+      {
+        "path": "/trap",
+        "status": 500
+      },
+      {
+        "path": "/fill",
+        "status": 200,
+        "body": "filled"
+      },
+      {
+        "path": "/fill",
+        "status": 200,
+        "body": "hit:Featured"
+      }
+    ],
+    "waitChecks": [
+      {
+        "name": "optional timeout",
+        "waitMs": 150,
+        "elapsedNs": 150000000,
+        "status": 200,
+        "body": "Home"
+      },
+      {
+        "name": "required timeout",
+        "waitMs": 1000,
+        "elapsedNs": 1000000000,
+        "status": 503,
+        "body": "Unavailable"
+      },
+      {
+        "name": "required delayed sibling",
+        "waitMs": 1000,
+        "elapsedNs": 755627800,
+        "status": 200,
+        "body": "Featured"
+      },
+      {
+        "name": "required shortened allowance",
+        "waitMs": 750,
+        "elapsedNs": 3750000000,
+        "status": 503,
+        "body": "Unavailable"
+      },
+      {
+        "name": "required just before cutoff",
+        "waitMs": 1000,
+        "elapsedNs": 999999999,
+        "status": 200,
+        "body": "Featured"
+      },
+      {
+        "name": "required at cutoff",
+        "waitMs": 1000,
+        "elapsedNs": 1000000000,
+        "status": 503,
+        "body": "Unavailable"
+      }
+    ],
+    "rejections": {
+      "required-previous-pin": "PULSE_HOST_EXTENSION_BINDING",
+      "required-short-pin": "PULSE_HOST_EXTENSION_BINDING",
+      "optional-long-pin": "PULSE_HOST_EXTENSION_BINDING",
+      "missing": "PULSE_HOST_EXTENSION_BINDING",
+      "altered": "PULSE_HOST_EXTENSION_BINDING",
+      "old-fixture": "PULSE_HOST_EXTENSION_BINDING",
+      "wrong-set": "PULSE_HOST_EXTENSION_BINDING",
+      "no-deadline": "PULSE_HOST_EXTENSION_BINDING",
+      "node-native": "PULSE_PROVIDER_CAPABILITY_UNSUPPORTED"
+    },
+    "javascript": "PULSE_HOST_EXTENSION_TARGET",
+    "transactions": 12,
+    "requests": 35
+  },
+  "packages": [
+    {
+      "name": "@pulse-compute/runtime",
+      "version": "1.0.0-rc.1",
+      "sha256": "0500c1aacf6449d4a4f1f5d69c1bd8709c7366a3590ef823aae362dd1671177e"
+    },
+    {
+      "name": "@pulse-compute/pulse",
+      "version": "1.0.0-rc.1",
+      "sha256": "b278f6931727e50efeacc5f778a2071a351cc16d669fdeb8a6b1e18c5d7dc248"
+    },
+    {
+      "name": "@pulse-compute/cli",
+      "version": "1.0.0-rc.1",
+      "sha256": "16d3722e1af7a3d57ebee440ec44c8d699ddd5c4bbabc118e6a29cde5898f9c0"
+    },
+    {
+      "name": "@pulse-compute/provider-fastly",
+      "version": "1.0.0-rc.1",
+      "sha256": "0cd864f3e2cc57420bc2d1804ad1298889e72d3968024ca32b5ab89c87b809ca"
+    },
+    {
+      "name": "@pulse-compute/grip",
+      "version": "1.0.0-rc.1",
+      "sha256": "13736dff9027e3497d2477a4943448e86cc923af34ed143cb4f5a55ccf2eb235"
+    },
+    {
+      "name": "@pulse-compute/assets",
+      "version": "1.0.0-rc.1",
+      "sha256": "84a51b4f8edb727b87ece50c455ee22593c5d74252df633200f18ffde308102f"
+    },
+    {
+      "name": "@pulse-compute/crypto",
+      "version": "1.0.0-rc.1",
+      "sha256": "a3ec8a3ec8710b4e53f26a7e5cf8352240f4712adc94738a534379bfa18fd359"
+    },
+    {
+      "name": "@pulse-compute/jwt",
+      "version": "1.0.0-rc.1",
+      "sha256": "2cfe5d1e02541b43e4a0c892ef7e3fea4e7de90f44348bebe9543b6eba453723"
+    },
+    {
+      "name": "@pulse-compute/entities",
+      "version": "1.0.0-rc.1",
+      "sha256": "7da4d563146a683491401ba2ed4e45b6711e0a35f5a23171c01b3c001a7f1f2c"
+    },
+    {
+      "name": "@pulse-compute/mcp",
+      "version": "1.0.0-rc.1",
+      "sha256": "8fe901b7d8ac7d05bcd9deb4b754a955a2572ca051fc84f4273b631aa0fbed24"
+    },
+    {
+      "name": "@pulse-compute/s3",
+      "version": "1.0.0-rc.1",
+      "sha256": "2cbe3c7c08891215c07eec9edacf9d70866f04e801cddf1cb23a857ea549638e"
+    },
+    {
+      "name": "@pulse-compute/wasm-build-support",
+      "version": "1.0.0-rc.1",
+      "sha256": "c736a3c4cc383240428da44130ce368136c0d45c744453aecc7c39e420cff374"
+    },
+    {
+      "name": "@pulse-compute/wasm-compiler",
+      "version": "1.0.0-rc.1",
+      "sha256": "d5d462eb292dcf081e8a13961f21ed65654b831c7cc40475877f9620474e7f3b"
+    },
+    {
+      "name": "@pulse-compute/wasm-guest-link",
+      "version": "1.0.0-rc.1",
+      "sha256": "3765d2ad5ee9d4046576a45ac819759a534faa50a1b6a038ad323320793b8db9"
+    },
+    {
+      "name": "@pulse-compute/wasm-contracts",
+      "version": "1.0.0-rc.1",
+      "sha256": "c72bd0affc163d392dd7b34fe6287bfaa3ab982d8075fb0fbb743257065012c0"
+    },
+    {
+      "name": "@pulse-compute/wasm-host-runtime",
+      "version": "1.0.0-rc.1",
+      "sha256": "cb0ebdf55c670a1a3524abb86da7048be5146351d8d14d89d34fc345be3a5800"
+    },
+    {
+      "name": "@pulse-compute/wasm-library-kit",
+      "version": "1.0.0-rc.1",
+      "sha256": "b34748dc8b33131433f274d620a3d9621f46a777e43547dc33fe35119e68e6f5"
+    },
+    {
+      "name": "@pulse-compute/provider-node",
+      "version": "1.0.0-rc.1",
+      "sha256": "7a585e0358c8f9b7c1aa808ef7dd92f4cd84b93e1a551f3d98b548f54de20680"
+    },
+    {
+      "name": "@pulse-compute/wasm-runtime-core-as",
+      "version": "1.0.0-rc.1",
+      "sha256": "b5cac25bc0c521e944ead792e67471beb92a754aa65d6c0da8f41a7e5175a11e"
+    },
+    {
+      "name": "@pulse-compute/wasm-schema-json",
+      "version": "1.0.0-rc.1",
+      "sha256": "e637ad90d88d90b658068533daa9e9354e4d1707a1807237e9c8d500edd2a5a1"
+    },
+    {
+      "name": "@pulse-compute/fastly-cache",
+      "version": "1.0.0-rc.2",
+      "sha256": "f99b1a5bb0624e14b74792969c2df5062003defd87f482f2c9497dcf66fb89c6"
+    }
+  ],
+  "grants": {
+    "lookup": {
+      "lookup": "6dd1edaf516cb094cab94f0c7c0b4e9734f8d079cbe1c6eb78e33648f54a3f04",
+      "lookup+fill": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d",
+      "lookup+cancel": "25e2a3be52823a740e04e5eedf14d7f5a7f626f8acd3181769a3779100e5bc86",
+      "lookup+fill+cancel": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8"
+    },
+    "lookupRequired": {
+      "lookup": "58f2cf593ed61b9818150f338e9750f5c5b6004d54335fb1919a236d19363b3e",
+      "lookup+fill": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90",
+      "lookup+cancel": "00af12a350d37ea1293ff03ba9bdc83e8b6051507f129399a5af6e34097c853a",
+      "lookup+fill+cancel": "e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e"
+    }
+  },
+  "abi": [
+    "cache_busy_handle_wait",
+    "close",
+    "close_busy",
+    "get_age_ns",
+    "get_body",
+    "get_hits",
+    "get_length",
+    "get_max_age_ns",
+    "get_stale_while_revalidate_ns",
+    "get_state",
+    "get_user_metadata",
+    "insert",
+    "lookup",
+    "replace",
+    "replace_get_age_ns",
+    "replace_get_body",
+    "replace_get_hits",
+    "replace_get_length",
+    "replace_get_max_age_ns",
+    "replace_get_stale_while_revalidate_ns",
+    "replace_get_state",
+    "replace_get_user_metadata",
+    "replace_insert",
+    "transaction_cancel",
+    "transaction_insert",
+    "transaction_insert_and_stream_back",
+    "transaction_lookup",
+    "transaction_lookup_async",
+    "transaction_update"
+  ],
+  "builds": {
+    "absent": {
+      "bytes": 24463,
+      "sha256": "e51d6a214c26c0ca1cf70c3be980dba217e514a5fe31f14ed9917c411921f7e9",
+      "importSet": "absent",
+      "budgetMs": 1000
+    },
+    "optional": {
+      "bytes": 34775,
+      "sha256": "3cba3f08430c9fc0f66318a8d1991c12e42b1903270cc4a1891ae25790a195fa",
+      "importSet": "optional",
+      "profile": "lookup",
+      "capMs": 150,
+      "reserveMs": 250,
+      "budgetMs": 1000,
+      "grant": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d"
+    },
+    "required": {
+      "bytes": 34580,
+      "sha256": "570d93252becd6a9040d0c87b10930e1bd44b8ccc24fa4f5c389a764c2ad5a21",
+      "importSet": "optional",
+      "profile": "lookupRequired",
+      "capMs": 1000,
+      "reserveMs": 250,
+      "budgetMs": 4000,
+      "grant": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90"
+    },
+    "cancel": {
+      "bytes": 33412,
+      "sha256": "8d899b42315ed69f914638d56026230cff34afab30e9aa36f7d33bdf16424050",
+      "importSet": "cancel",
+      "profile": "lookup",
+      "capMs": 150,
+      "reserveMs": 250,
+      "budgetMs": 1000,
+      "grant": "25e2a3be52823a740e04e5eedf14d7f5a7f626f8acd3181769a3779100e5bc86"
+    },
+    "plain": {
+      "bytes": 24463,
+      "sha256": "e51d6a214c26c0ca1cf70c3be980dba217e514a5fe31f14ed9917c411921f7e9",
+      "importSet": "absent",
+      "budgetMs": 1000
+    },
+    "unused": {
+      "bytes": 24463,
+      "sha256": "83f4c2437ba4236e76730911cd0702e8bfe66849379ab60a65aaada650cd5ac4",
+      "importSet": "absent",
+      "budgetMs": 1000
+    },
+    "optional-skip": {
+      "bytes": 34775,
+      "sha256": "96ae29726f2ecefe0de5a538248cc204033f4dc0efac05308556f134e8818001",
+      "importSet": "optional",
+      "profile": "lookup",
+      "capMs": 150,
+      "reserveMs": 250,
+      "budgetMs": 250,
+      "grant": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d"
+    },
+    "optional-gate": {
+      "bytes": 45291,
+      "sha256": "7316ba93515d45adde9eb401cdeaec1e193b5d93fb314c33396578cb0a14533f",
+      "importSet": "optional-gate",
+      "profile": "lookup",
+      "capMs": 150,
+      "reserveMs": 250,
+      "budgetMs": 1000,
+      "grant": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d"
+    },
+    "required-skip": {
+      "bytes": 34580,
+      "sha256": "4f27cfeb6aeb37db378ddbcc812da052ca403e889510d30d1fe4641e1023aa9a",
+      "importSet": "optional",
+      "profile": "lookupRequired",
+      "capMs": 1000,
+      "reserveMs": 250,
+      "budgetMs": 250,
+      "grant": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90"
+    },
+    "required-gate": {
+      "bytes": 45095,
+      "sha256": "9417d39a7ec78132a310ec02a7c9ea239099f865e022b6cb898fb7af17bbf842",
+      "importSet": "optional-gate",
+      "profile": "lookupRequired",
+      "capMs": 1000,
+      "reserveMs": 250,
+      "budgetMs": 4000,
+      "grant": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90"
+    },
+    "probe": {
+      "bytes": 49437,
+      "sha256": "b74a5c04a6f0e8ec9e45c6345255af4ca5b545e51be24e38993b6566a602ebd5",
+      "importSet": "optional-gate",
+      "instrumented": true,
+      "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8"
+    },
+    "cache-only": {
+      "bytes": 38906,
+      "sha256": "8e07050d640b5573decaf581e9dfec610ee6b75b9b4503e54c03c1efdf0a4622",
+      "importSet": "optional",
+      "instrumented": true,
+      "grant": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8"
+    }
+  },
+  "importSets": {
+    "absent": {
+      "fastly_abi": [
+        "init"
+      ],
+      "fastly_async_io": [
+        "select"
+      ],
+      "fastly_http_body": [
+        "new",
+        "write"
+      ],
+      "fastly_http_req": [
+        "body_downstream_get",
+        "method_get",
+        "uri_get"
+      ],
+      "fastly_http_resp": [
+        "header_append",
+        "new",
+        "send_downstream",
+        "status_set"
+      ],
+      "wasi_snapshot_preview1": [
+        "clock_time_get"
+      ]
+    },
+    "optional": {
+      "fastly_abi": [
+        "init"
+      ],
+      "fastly_async_io": [
+        "select"
+      ],
+      "fastly_cache": [
+        "cache_busy_handle_wait",
+        "close",
+        "close_busy",
+        "get_body",
+        "get_length",
+        "get_state",
+        "transaction_cancel",
+        "transaction_insert",
+        "transaction_lookup_async"
+      ],
+      "fastly_http_body": [
+        "abandon",
+        "close",
+        "new",
+        "read",
+        "write"
+      ],
+      "fastly_http_req": [
+        "body_downstream_get",
+        "method_get",
+        "uri_get"
+      ],
+      "fastly_http_resp": [
+        "header_append",
+        "new",
+        "send_downstream",
+        "status_get",
+        "status_set"
+      ],
+      "wasi_snapshot_preview1": [
+        "clock_time_get"
+      ]
+    },
+    "cancel": {
+      "fastly_abi": [
+        "init"
+      ],
+      "fastly_async_io": [
+        "select"
+      ],
+      "fastly_cache": [
+        "cache_busy_handle_wait",
+        "close",
+        "close_busy",
+        "get_body",
+        "get_length",
+        "get_state",
+        "transaction_cancel",
+        "transaction_lookup_async"
+      ],
+      "fastly_http_body": [
+        "close",
+        "new",
+        "read",
+        "write"
+      ],
+      "fastly_http_req": [
+        "body_downstream_get",
+        "method_get",
+        "uri_get"
+      ],
+      "fastly_http_resp": [
+        "header_append",
+        "new",
+        "send_downstream",
+        "status_get",
+        "status_set"
+      ],
+      "wasi_snapshot_preview1": [
+        "clock_time_get"
+      ]
+    },
+    "optional-gate": {
+      "fastly_abi": [
+        "init"
+      ],
+      "fastly_async_io": [
+        "select"
+      ],
+      "fastly_cache": [
+        "cache_busy_handle_wait",
+        "close",
+        "close_busy",
+        "get_body",
+        "get_length",
+        "get_state",
+        "transaction_cancel",
+        "transaction_insert",
+        "transaction_lookup_async"
+      ],
+      "fastly_http_body": [
+        "abandon",
+        "close",
+        "new",
+        "read",
+        "write"
+      ],
+      "fastly_http_req": [
+        "body_downstream_get",
+        "close",
+        "header_append",
+        "method_get",
+        "method_set",
+        "new",
+        "pending_req_poll_v2",
+        "pending_req_wait_v2",
+        "send_async",
+        "uri_get",
+        "uri_set"
+      ],
+      "fastly_http_resp": [
+        "close",
+        "header_append",
+        "new",
+        "send_downstream",
+        "status_get",
+        "status_set"
+      ],
+      "wasi_snapshot_preview1": [
+        "clock_time_get",
+        "fd_write"
+      ]
+    }
+  },
+  "callsByPath": {
+    "cancelled": [
+      "transaction_lookup_async",
+      "cache_busy_handle_wait",
+      "get_state",
+      "transaction_cancel",
+      "close"
+    ],
+    "filled": [
+      "transaction_lookup_async",
+      "cache_busy_handle_wait",
+      "get_state",
+      "transaction_insert",
+      "close"
+    ],
+    "hit": [
+      "transaction_lookup_async",
+      "cache_busy_handle_wait",
+      "get_state",
+      "get_length",
+      "get_body",
+      "close"
+    ],
+    "skipped": [],
+    "timeout": [
+      "transaction_lookup_async",
+      "close_busy"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "cancel",
+      "mode": "cancel twice",
+      "results": [
+        [
+          "cancelled",
+          200,
+          "cancelled"
+        ],
+        [
+          "cancelled",
+          200,
+          "cancelled"
+        ]
+      ]
+    },
+    {
+      "id": "probe",
+      "mode": "cancel then refill",
+      "results": [
+        [
+          "cancelled",
+          200,
+          "cancelled:claim:claim"
+        ],
+        [
+          "filled",
+          200,
+          "filled"
+        ],
+        [
+          "hit",
+          200,
+          "hit:Featured"
+        ]
+      ]
+    },
+    {
+      "id": "optional",
+      "mode": "cold and warm",
+      "results": [
+        [
+          "filled",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ]
+      ]
+    },
+    {
+      "id": "optional-skip",
+      "mode": "reserve only",
+      "results": [
+        [
+          "skipped",
+          200,
+          "Home"
+        ]
+      ]
+    },
+    {
+      "id": "optional-gate",
+      "mode": "publish",
+      "results": [
+        [
+          "filled",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ]
+      ]
+    },
+    {
+      "id": "optional-gate",
+      "mode": "timeout",
+      "results": [
+        [
+          "filled",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "timeout",
+          200,
+          "Home"
+        ],
+        [
+          "timeout",
+          200,
+          "Home"
+        ]
+      ]
+    },
+    {
+      "id": "optional-gate",
+      "mode": "failure",
+      "results": [
+        [
+          "cancelled",
+          503,
+          "Origin failed"
+        ],
+        [
+          "filled",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Home / Featured"
+        ]
+      ]
+    },
+    {
+      "id": "required",
+      "mode": "cold and warm",
+      "results": [
+        [
+          "filled",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ]
+      ]
+    },
+    {
+      "id": "required-skip",
+      "mode": "reserve only",
+      "results": [
+        [
+          "skipped",
+          503,
+          "Unavailable"
+        ]
+      ]
+    },
+    {
+      "id": "required-gate",
+      "mode": "publish",
+      "results": [
+        [
+          "filled",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ]
+      ]
+    },
+    {
+      "id": "required-gate",
+      "mode": "timeout",
+      "results": [
+        [
+          "filled",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ],
+        [
+          "timeout",
+          503,
+          "Unavailable"
+        ],
+        [
+          "timeout",
+          503,
+          "Unavailable"
+        ]
+      ]
+    },
+    {
+      "id": "required-gate",
+      "mode": "failure",
+      "results": [
+        [
+          "cancelled",
+          503,
+          "Origin failed"
+        ],
+        [
+          "filled",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ],
+        [
+          "hit",
+          200,
+          "Featured"
+        ]
+      ]
+    }
+  ]
+}
