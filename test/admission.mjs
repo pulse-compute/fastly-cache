@@ -21,6 +21,10 @@ const required = source('../examples/required.ts');
 const cancel = source('./cancel.ts'); // imports fill but never calls it
 const plain = "export default async function handler(ctx){return ctx.text('plain');}";
 const binding = 'PULSE_HOST_EXTENSION_BINDING';
+export const observed = {
+  id: 'observed', source: source('../examples/observed.ts'), mode: 'observed',
+  pin: grants.lookupRequired['lookup+fill+cancel'], capMs: 1000, budget: 4000
+};
 export const cases = [
   { id: 'optional', source: optional, mode: 'fill', pin: grant },
   { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 1000, budget: 4000 },
@@ -50,7 +54,7 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
     assert.deepEqual(report.hostAudits, []);
     return;
   }
-  const ops = ['lookup', test.mode].sort();
+  const ops = test.mode === 'observed' ? ['cancel', 'fill', 'lookup'] : ['lookup', test.mode].sort();
   assert.equal(report.hostAudits.length, 1);
   const [audit] = report.hostAudits;
   assert.equal(audit.returningGrantSha256, test.pin);

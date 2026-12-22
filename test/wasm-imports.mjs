@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const [, , file, mode] = process.argv;
-assert(['fill', 'cancel', 'plain', 'gate'].includes(mode));
+assert(['fill', 'cancel', 'plain', 'gate', 'observed'].includes(mode));
 const module = new WebAssembly.Module(readFileSync(file));
 const actual = WebAssembly.Module.imports(module).map(({ module, name, kind, type }) =>
   ({ module, name, kind, parameters: type.parameters, results: type.results }));
@@ -29,10 +29,18 @@ if (mode !== 'plain') {
   // Lookup needs transaction_cancel to release an unconsumed claim.
   add('fastly_cache', { transaction_lookup_async: 5, get_state: 2, get_body: 4,
     transaction_cancel: 1, close: 1, cache_busy_handle_wait: 2, close_busy: 1, get_length: 2 });
-  if (mode === 'fill' || mode === 'gate') {
+  if (mode === 'fill' || mode === 'gate' || mode === 'observed') {
     add('fastly_cache', { transaction_insert: 4 });
     add('fastly_http_body', { abandon: 1 });
   }
+}
+if (mode === 'observed') {
+  add('fastly_config_store', { open: 3, get: 6 });
+  add('fastly_http_req', { header_value_get: 6 });
+  add('fastly_http_downstream', { downstream_client_ip_addr: 3 });
+  add('fastly_geo', { lookup: 5 });
+  add('fastly_device_detection', { lookup: 5 });
+  add('wasi_snapshot_preview1', { environ_sizes_get: 2, environ_get: 2, fd_write: 4 });
 }
 if (mode === 'gate') {
   add('fastly_http_req', { new: 1, method_set: 3, uri_set: 3, header_append: 5, send_async: 5,
