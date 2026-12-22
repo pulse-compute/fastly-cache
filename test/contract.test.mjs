@@ -32,7 +32,7 @@ const grants = JSON.parse(readFileSync(new URL('./lookup-grants.json', import.me
 test('the installed package contains only the declared source and documentation', () => {
   const expected = ['LICENSE', 'NOTICE', 'README.md', 'package.json', 'index.d.ts', 'index.js',
     'pulse.package.json', 'pulsewasm.manifest.cjs', 'builder.cjs', 'definitions.cjs', 'support.as.ts',
-    'runtime/lookup.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
+    'runtime/lookup.as.ts', 'runtime/inspect.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
   assert.deepEqual(tarball.files.map(f => f.path).sort(), expected.sort());
 });
 
@@ -53,14 +53,14 @@ test('the Pulse carrier accepts the complete bounded set and checks operation ow
 });
 
 test('reader examples lower only the selected cache operations', () => {
-  for (const example of ['optional', 'required', 'observed']) {
+  for (const example of ['optional', 'required', 'observed', 'inspect']) {
     const expected = example === 'observed' ? ['lookup', 'cancel', 'fill'] : ['lookup', 'fill'];
     const source = readFileSync(new URL('../examples/' + example + '.ts', import.meta.url), 'utf8');
     const result = lower(source);
     assert.deepEqual(result.diagnostics, []);
     const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
     assert.deepEqual(verified.map(a => a.data.operation), expected);
-    assert.equal(verified[0].data.definition.wait.capMs, example === 'optional' ? 150 : 1000);
+    assert.equal(verified[0].data.definition.wait.capMs, ['optional', 'inspect'].includes(example) ? 150 : 1000);
     host.returning.checkSet(verified.map(a => a.data));
     host.returning.checkPackageEffects(result.canonicalEffects, verified);
     assert.deepEqual(result.canonicalEffects.map(e => e.operation), expected);
@@ -81,7 +81,8 @@ test('a named alias can cancel a miss without granting insertion', () => {
 });
 
 test('each selected profile and operation set has an independent reviewed grant', () => {
-  assert.deepEqual(Object.keys(grants).sort(), ['lookup', 'lookupRequired']);
+  assert.deepEqual(Object.keys(grants).sort(), ['inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
+  assert.equal(new Set(Object.values(grants).flatMap(Object.values)).size, 16);
   for (const [name, pins] of Object.entries(grants)) {
     assert.deepEqual(Object.keys(pins).sort(), ['lookup', 'lookup+cancel', 'lookup+fill', 'lookup+fill+cancel']);
     for (const [set, pin] of Object.entries(pins)) {
@@ -119,8 +120,9 @@ test('only called profiles select a grant, including repeated aliases', () => {
 });
 
 test('a handler cannot silently change profiles by mixing calls in either order', () => {
-  for (const names of [['lookup', 'lookupRequired'], ['lookupRequired', 'lookup']]) {
-    const result = lower(`import { ${names[0]} as a, ${names[1]} as b } from '@pulse-compute/fastly-cache';
+  for (const first of Object.keys(grants)) for (const second of Object.keys(grants)) {
+    if (first === second) continue;
+    const result = lower(`import { ${first} as a, ${second} as b } from '@pulse-compute/fastly-cache';
       async function run(ctx, key, flag) {
         if (flag) { const x = await a(ctx, key); return x; }
         const y = await b(ctx, key); return y;

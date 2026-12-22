@@ -75,8 +75,9 @@ module.exports = function check(wasm, test) {
         },
         get_state(h, out) {
           transaction(h);
-          owner = !test.hit && !test.bypass;
-          writeU32(out, owner ? 8 : test.bypass ? 0 : 3);
+          const state = test.state ?? (test.hit ? 3 : test.bypass ? 0 : 8);
+          owner = (state & 8) !== 0;
+          writeU32(out, state);
           return event('state');
         },
         get_length(h, out) {
@@ -120,6 +121,17 @@ module.exports = function check(wasm, test) {
           return event('close');
         }
       };
+      if (test.freshness) {
+        for (const [name, value] of Object.entries(test.freshness)) {
+          imports.fastly_cache[name] = (h, out) => {
+            transaction(h);
+            // Poison a failed getter's output to catch accidental reuse.
+            view().setBigUint64(out, typeof value === 'bigint' ? value : 0xffffffffffffffffn, true);
+            event(name);
+            return typeof value === 'bigint' ? 0 : value;
+          };
+        }
+      }
       const select = imports.fastly_async_io.select;
       imports.fastly_async_io.select = (ptr, count, timeout, out) => {
         if (view().getInt32(ptr, true) !== 910) return select(ptr, count, timeout, out);
@@ -176,6 +188,7 @@ module.exports = function check(wasm, test) {
     const x = result.instance.exports;
     row.status = result.response.status;
     row.body = result.response.body;
+    if (test.freshness) row.headers = result.response.headers;
     row.fetches = result.outboundRequests.length;
     row.expired = x.pulse_fastly_request_expired();
     row.cleanupFailed = x.pulse_fastly_returning_cleanup_failed();

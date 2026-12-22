@@ -9,7 +9,9 @@ const requiredGrant = grants.lookupRequired['lookup+fill'];
 const cancelGrant = grants.lookup['lookup+cancel'];
 // @outside/bounded-cache-fixture lookup + fill at Pulse fdfbd339.
 const fixtureGrant = 'fe3f9021d209782ef48b0d651f73672b709991cd0d1ef443d5748a92cb0a304b';
+const inspectionDigest = '6c13dc8a7c496587a1a47c0a951555c78e9e2d8eb69e4f71be591fd950ab3ade';
 const runtime = {
+  inspect: '5391b6e2b868d29986c040a8ae69623b5c6961096b03c0d38e6fdccfb09a9adf',
   lookup: '13173d765be09b8e412dc4ac70e3d079f95d06c776515b6c57c6fc7a908dc7f9',
   fill: '65ce0c73c2bb9d04085ad2d3c40a501c4ba5bdcb22ad18d85d27a2f104f10c73',
   cancel: '695155db94e317f6476ed34ff28c8cda572364058b41ceb926e1a6e0e0e448df'
@@ -25,12 +27,18 @@ export const observed = {
   id: 'observed', source: source('../examples/observed.ts'), mode: 'observed',
   pin: grants.lookupRequired['lookup+fill+cancel'], capMs: 1000, budget: 4000
 };
+const inspectSource = source('../examples/inspect.ts');
+export const inspections = [
+  { id: 'inspect', source: inspectSource, mode: 'inspect', pin: grants.inspect['lookup+fill'] },
+  { id: 'inspectRequired', source: inspectSource.replace('{ inspect,', '{ inspectRequired as inspect,'),
+    mode: 'inspect', pin: grants.inspectRequired['lookup+fill'], capMs: 1000, budget: 4000 }
+];
 export const cases = [
   { id: 'optional', source: optional, mode: 'fill', pin: grant },
   { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 1000, budget: 4000 },
   { id: 'cancel', source: cancel, mode: 'cancel', pin: cancelGrant },
   { id: 'plain', source: plain, mode: 'plain' },
-  { id: 'unused', source: "import {lookup, lookupRequired, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
+  { id: 'unused', source: "import {lookup, lookupRequired, inspect, inspectRequired, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
   // A grant for the prior 400 ms contract must not admit the 1000 ms wait.
   { id: 'required-previous-pin', source: required, budget: 4000,
     pin: 'e156d93e9078f1338cc827687b79220cda852c1692b1ca8ba65f9c4fc8a24695', error: binding },
@@ -54,7 +62,9 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
     assert.deepEqual(report.hostAudits, []);
     return;
   }
-  const ops = test.mode === 'observed' ? ['cancel', 'fill', 'lookup'] : ['lookup', test.mode].sort();
+  const inspecting = test.mode === 'inspect';
+  const ops = test.mode === 'observed' ? ['cancel', 'fill', 'lookup'] : ['lookup', inspecting ? 'fill' : test.mode].sort();
+  if (inspecting) assert.equal(installedHash('inspect'), runtime.inspect);
   assert.equal(report.hostAudits.length, 1);
   const [audit] = report.hostAudits;
   assert.equal(audit.returningGrantSha256, test.pin);
@@ -75,7 +85,7 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
       assert.equal(c.service, 'returning.v1');
       assert.equal(c.target.targetId, 'fastly-compute-native');
       assert.equal(c.definition.operation, op);
-      assert.equal(c.definition.runtimeSha256, runtime[op]);
+      assert.equal(c.definition.runtimeSha256, inspecting && op === 'lookup' ? inspectionDigest : runtime[op]);
     }
     assert.equal(row.contributionId, declaration.id);
     assert.equal(row.sourceSha256, declaration.sha256);

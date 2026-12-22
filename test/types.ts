@@ -1,4 +1,4 @@
-import { lookup, lookupRequired, fill, cancel } from '@pulse-compute/fastly-cache';
+import { lookup, lookupRequired, inspect, inspectRequired, fill, cancel } from '@pulse-compute/fastly-cache';
 
 async function read(ctx: object, key: string, content?: string) {
   const result = await lookup(ctx, key);
@@ -20,4 +20,23 @@ async function required(ctx: object, key: string) {
   if (found.status === 'miss') return cancel(ctx, key, found.claim);
   // @ts-expect-error The request cannot choose its own wait cap.
   await lookupRequired(ctx, key, 500);
+}
+
+async function freshness(ctx: object, key: string) {
+  const info: Awaited<ReturnType<typeof inspect>> = await inspectRequired(ctx, key);
+  if (info.status === 'hit') {
+    const readings: string[] = [info.ageNs, info.maxAgeNs, info.remainingNs];
+    // @ts-expect-error A zero reading does not grant permission to fill.
+    await fill(ctx, key, info.claim, info.text, 30);
+    return readings;
+  }
+  // @ts-expect-error No readings on a miss, skip, timeout, bypass or error.
+  info.ageNs;
+  if (info.status === 'miss') return cancel(ctx, key, info.claim);
+}
+
+async function ordinary(ctx: object, key: string) {
+  const result = await lookup(ctx, key);
+  // @ts-expect-error The ordinary hit contract has no inspection fields.
+  if (result.status === 'hit') return result.remainingNs;
 }

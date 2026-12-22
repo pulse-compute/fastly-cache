@@ -32,16 +32,32 @@ export default async function handler(ctx: PulseContext) {
 
 Choose one profile for a compiled application. The named import fixes the wait at build time. An unused import selects nothing.
 
-| Call | Readiness cap | Continuation reserve | Example on timeout or skip |
+| Call | Readiness cap | Continuation reserve | Example use |
 | --- | ---: | ---: | --- |
 | `lookup(ctx, key)` | 150 ms | 250 ms | [Omit the highlight](examples/optional.ts) |
 | `lookupRequired(ctx, key)` | 1,000 ms | 250 ms | [Return 503](examples/required.ts) |
+| `inspect(ctx, key)` | 150 ms | 250 ms | [Read hit freshness](examples/inspect.ts) |
+| `inspectRequired(ctx, key)` | 1,000 ms | 250 ms | Read hit freshness with a longer wait |
 
-Both calls use the same transaction, claim type and result union. The handler chooses the response. Neither call retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
+All four calls use the same transaction and claim type. The handler chooses the response. No profile retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
 
 For a protected reader, set `fastly.maxDurationMs` to 4000 and allow the service to become ready before a burst. With just one second left at dispatch the maximum wait falls to 750 ms. A longer wait can keep followers on a single fill when the owner must recheck access. It can also add up to 600 ms of delay on a slow miss compared with the previous 400 ms profile.
 
-To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 1,000 ms lookup with both fill and cancel uses `e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing 150 ms grants are unchanged. Calls to both profiles in one build conflict because both supply the same Pulse operation.
+To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 1,000 ms lookup with both fill and cancel uses `e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing lookup grants are unchanged. Mixing lookup or inspection profiles in one build conflicts because they supply the same Pulse operation.
+
+## Inspecting freshness
+
+Choose `inspect` or `inspectRequired` at build time to read object age and maximum age. On a hit the result carries the same `text` plus three strings in **nanoseconds**. Decimal strings preserve unsigned 64-bit precision. An empty string means unavailable. The string `"0"` is a valid measurement.
+
+| Hit field | Meaning |
+| --- | --- |
+| `ageNs` | Host-reported object age, which can include initial age. It cannot establish residence time at this POP. |
+| `maxAgeNs` | The object's configured maximum age. |
+| `remainingNs` | Maximum age minus age, clamped at zero before conversion. Empty if either input is missing. |
+
+The cache state determines whether the read is eligible and who owns a fill. Missing measurements leave the other getter independent. Neither zero remaining time nor a getter error can grant a claim, trigger a retry or change a hit into a miss. Only the diagnostic example sends readings as headers.
+
+Inspection adds `fastly_cache.get_age_ns` and `fastly_cache.get_max_age_ns` and needs its own reviewed grant for each wait and operation set. Hosts must link both imports. To omit them, select the corresponding ordinary lookup and its original grant. See the [installed checks](test/README.md#freshness-inspection).
 
 ## Ownership and limits
 
