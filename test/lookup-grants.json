@@ -3,24 +3,32 @@
     "lookup": "6dd1edaf516cb094cab94f0c7c0b4e9734f8d079cbe1c6eb78e33648f54a3f04",
     "lookup+fill": "cfb88c781a1d0b92e4f4289d207340de0d2bed1ec433949c460d31bb6125cf3d",
     "lookup+cancel": "25e2a3be52823a740e04e5eedf14d7f5a7f626f8acd3181769a3779100e5bc86",
-    "lookup+fill+cancel": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8"
+    "lookup+fill+cancel": "40c8b25661e28ab25364ee39753bf001d8818784849a85ebdf78ecfc365d00d8",
+    "lookup+fillWithMetadata": "63e0d6d213a0119cbae37221252a996fb99d691fc50cea6caf0486e46d861330",
+    "lookup+fillWithMetadata+cancel": "10109e515ee433d49711ef43079c0815ab87eab60b6b548b29c8892c002b1513"
   },
   "lookupRequired": {
     "lookup": "58f2cf593ed61b9818150f338e9750f5c5b6004d54335fb1919a236d19363b3e",
     "lookup+fill": "347c41271fbd7a363195354971015739b0bbc303d7565def92c7ebf8ae147e90",
     "lookup+cancel": "00af12a350d37ea1293ff03ba9bdc83e8b6051507f129399a5af6e34097c853a",
-    "lookup+fill+cancel": "e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e"
+    "lookup+fill+cancel": "e392eaa7338b47816e9eb41ce43f677ff4468c1683f12d14f509165025a5414e",
+    "lookup+fillWithMetadata": "900f8566320cddef401b0ee1ee42b4447e4141ee70016054b9bcdf4fbec53bab",
+    "lookup+fillWithMetadata+cancel": "d90cba17f4070dadf1e1239be18d9d7e9c4fa42347ff7961657850b46c438d15"
   },
   "inspect": {
-    "lookup": "d74e972ab9063b6b18196eafe25960588cf7718ee12fb2ae87e099acf55ccdde",
-    "lookup+fill": "bb35c032176488c80303c6a6f3b9ea717aa7e54744a8776036706615d4e58b07",
-    "lookup+cancel": "6e5412435f39e13c1274d25281dab8334a9e0066af9aaa230954d4868d83183a",
-    "lookup+fill+cancel": "4d3fb515ceaca4bf7d49f465f47b7a95fd3b1ddc5106973bed76cdca15451a54"
+    "lookup": "03a08deffad534ca8fb5654f09e3a759933c99fd25b13f04bf8ea7cec0539d54",
+    "lookup+fill": "99ef16286198f97ff884ac640bcd83960b73bfb3da814a6159982ace66fd5c4d",
+    "lookup+cancel": "62549ccfab8bbcb331d5ee35869c3d05f0c8d1a0fa52ad8e4c0899d2cba58465",
+    "lookup+fill+cancel": "109d00a88d63cf1fd8c014006af551555f5668d20fd927c4d544bce9a04b34e0",
+    "lookup+fillWithMetadata": "4d2a7756e544e38baa2e50048b41e8615a1a0cf7b9f6be7b9fba7470a0d411d8",
+    "lookup+fillWithMetadata+cancel": "d9975c70b5ed00893441dc87beb7f51881dd223d3fcecf2e49bee7051799b147"
   },
   "inspectRequired": {
-    "lookup": "7296ba7d072bac3d6b6bce81fc1f1bb408eee97c9b17e83dd5254e94ddb719a5",
-    "lookup+fill": "46ad20136d6f89d540cbaf62657169106473b1264bcca3689b25e17173a0ec50",
-    "lookup+cancel": "dd45f1f56e43da1d545d5e0fed5d365289d783698bf661b385c56aafaba729e8",
-    "lookup+fill+cancel": "c36bef490ea64788bae5f71d5f7dee12bce929e070a4ebd9473cb7493bb7a6d6"
+    "lookup": "2d137171e6084ed37c5cb57235859192cec0d7fdcdf2315e74b0d08b29d89d74",
+    "lookup+fill": "bcee5b569d24b8c5ccde24f1eb2a617c5a670f9d60567dce75e7581ad52713fe",
+    "lookup+cancel": "551c162e2b0ecfca488295da309115ded6a5d84cc62caa02e53877cdb4d4e174",
+    "lookup+fill+cancel": "c7ba23a8416b231b78dd434ffed7a3bafcb18712ebfcf2a356f774cbee0dc1c7",
+    "lookup+fillWithMetadata": "94fd8f30ff27409bb3d1ea77d7892e14959f7a25b753740ae7384bde0a124f6f",
+    "lookup+fillWithMetadata+cancel": "48ad59bb92b1d61bd6646eea846bb5704513c46ea2e59442713a1c2d4c141b3e"
   }
 }

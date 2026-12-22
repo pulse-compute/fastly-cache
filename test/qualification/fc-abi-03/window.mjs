@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 export const windowFill = 'af1dbd45636fdba929d8bce6ae9fd3ea6da5f03d02037882165adb9c25db9d2b';
 export const windowPins = {
-  inspect: '5edac57f56a869b55793ecccb35c9e78781c837d20105457b43966399c67af94',
-  inspectRequired: 'e114bc206907a5f2cef010a66656177b3dcbabba78bab2660ff2d31cb2c9ca01'
+  inspect: 'dadc742b99ab6dd6b24481adb54c071573ad28f34d2d3b70560268105838233b',
+  inspectRequired: '0b6ddf644a21d53b9d68eefffab6c24b964c754053053c7c9a99c2eadf3a6adb'
 };
 
 export function fixtureRoot(root, temp) {

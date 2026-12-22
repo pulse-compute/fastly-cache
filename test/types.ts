@@ -1,4 +1,4 @@
-import { lookup, lookupRequired, inspect, inspectRequired, fill, cancel } from '@pulse-compute/fastly-cache';
+import { lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
 
 async function read(ctx: object, key: string, content?: string) {
   const result = await lookup(ctx, key);
@@ -25,14 +25,18 @@ async function required(ctx: object, key: string) {
 async function freshness(ctx: object, key: string) {
   const info: Awaited<ReturnType<typeof inspect>> = await inspectRequired(ctx, key);
   if (info.status === 'hit') {
-    const readings: string[] = [info.ageNs, info.maxAgeNs, info.remainingNs, info.hits, info.staleWhileRevalidateNs];
+    const readings: string[] = [info.ageNs, info.maxAgeNs, info.remainingNs, info.hits, info.staleWhileRevalidateNs, info.revision, info.validator];
     // @ts-expect-error A zero reading does not grant permission to fill.
     await fill(ctx, key, info.claim, info.text, 30);
     return readings;
   }
   // @ts-expect-error No readings on a miss, skip, timeout, bypass or error.
   info.ageNs;
-  if (info.status === 'miss') return cancel(ctx, key, info.claim);
+  if (info.status === 'miss') {
+    // @ts-expect-error Metadata writes also require a matching claim.
+    await fillWithMetadata(ctx, key, 'forged', 'value', 30, 'r1', 'example', 0);
+    return fillWithMetadata(ctx, key, info.claim, 'value', 30, 'r1', 'example', 0);
+  }
 }
 
 async function ordinary(ctx: object, key: string) {

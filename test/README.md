@@ -18,7 +18,7 @@ The installed check rejects the previous 400 ms grant and exercises the 1,000 ms
 
 ### Freshness inspection
 
-FC-ABI-03 adds the host hit counter and configured stale window to [FC-ABI-02 freshness](qualification/fc-abi-02/evidence.json). The [installed and hosted results](qualification/fc-abi-03/evidence.json) cover 13/18 adjusted calls (72.2%) and 13/29 full calls (44.8%). See [hosted sampling](qualification/fc-abi-03/README.md) for the write fixture and scoring rules.
+FC-ABI-04 adds `get_user_metadata` to the inspection profiles. The [installed evidence](qualification/fc-abi-04/evidence.json) covers 14/18 adjusted Core Cache calls and 14/29 full. The [FC-ABI-03 hosted samples](qualification/fc-abi-03/evidence.json) describe the previous reader. Use commit 758ea4c to reproduce those exact builds.
 
 Use the source packs and Viceroy 0.22.0 executable from the [FC-ABI-00 control](qualification/fc-abi-00/README.md). Choose three fresh output paths.
 
@@ -26,12 +26,17 @@ Use the source packs and Viceroy 0.22.0 executable from the [FC-ABI-00 control](
 export PULSE_VICEROY_BIN=/absolute/path/to/viceroy
 node test/installed.mjs "$packs" "$ordinary"
 node test/installed.mjs "$packs" "$inspection" --freshness
-node test/installed.mjs "$packs" "$fixture" --window-fixture
+node test/installed.mjs "$packs" "$metadata" --metadata
+node test/qualification/fc-abi-04/capture.mjs "$ordinary" "$inspection" "$metadata"
 ```
 
-The ordinary examples must match the original binaries, grants and imports. The inspection examples each import 31 functions, 13 from Core Cache and two for the optional location fields. The [fixture](boundary/freshness.cjs) verifies 28 cases per profile with the installed Wasm, including the final nanosecond before u64 maximum, clamped subtraction, independent getter failures, stale owner and follower states, and a cold miss. The Viceroy traces verify one lookup per request, no getters on a cold miss and exactly one call per getter on a subsequent hit before the body and cache handles close. Viceroy 0.22.0 reports unsupported for the two new getters. Both fields must be unavailable on a successful local hit. Without Viceroy the controlled cases still run and the local replay is skipped. Capture requires both.
+The ordinary examples must match the original binaries, grants and imports. The inspection examples each import 32 functions, 14 from Core Cache and two for the optional location fields. The [fixture](boundary/freshness.cjs) verifies 28 cases per profile with the installed Wasm, including the final nanosecond before u64 maximum, clamped subtraction, independent getter failures, stale owner and follower states, and a cold miss. The Viceroy traces verify one lookup per request, no getters on a cold miss and exactly one call per getter on a subsequent hit before the body and cache handles close. Viceroy 0.22.0 reports unsupported for hit count and stale window. Both fields must be unavailable on a successful local hit. Without Viceroy the controlled cases still run and the local replay is skipped. Capture requires both.
 
 Inspection binds the same canonical lookup operation with an extended hit variant and a distinct runtime digest. To keep the ordinary runtime byte-identical, the builder inserts the measurement and result steps at two checked sites. If the shared lookup changes, review both sites and the affected grants. Keep the original eight grant values pinned. Reject a profile or grant mismatch before executing the guest.
+
+The [metadata consumer](boundary/metadata.ts) selects `fillWithMetadata` instead of `fill`. Each profile imports 30 functions, including the same 14 Core calls. Its 29 [controlled cases](boundary/metadata.cjs) check the insert mask (208), byte length and content, 0 and 120-second windows, single-use claim cleanup and reads from missing or invalid records. Both profiles write the exact 256-byte record to Viceroy and compare both fields on a fresh request. The validator uses 248 ASCII bytes and a two-byte character. The six-byte prefix includes the version, revision and separators. Adding one byte must cancel the claim without inserting.
+
+The metadata writer uses the original fill runtime with checked substitutions for arguments, validation and option fields. Mixing the two writers fails lowering. The writer and reader each include the same bounded codec under separate symbols to support independent selection. To replay the earlier private 120-second writer on the current reader, use `--window-fixture` with another fresh output path.
 
 ### Observed reader
 

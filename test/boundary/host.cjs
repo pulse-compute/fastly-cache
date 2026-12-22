@@ -82,6 +82,16 @@ module.exports = function check(wasm, test) {
           writeU32(out, state);
           return event('state');
         },
+        get_user_metadata(h, ptr, capacity, out) {
+          transaction(h);
+          assert.equal(capacity, 256);
+          const { bytes = Buffer.alloc(0), status = 10, size = bytes.length } = test.metadata ?? {};
+          assert(bytes.length <= capacity);
+          new Uint8Array(view().buffer, ptr, capacity).set(bytes);
+          writeU32(out, size);
+          event('get_user_metadata');
+          return status;
+        },
         get_length(h, out) {
           transaction(h);
           assert(test.hit && !owner);
@@ -106,7 +116,16 @@ module.exports = function check(wasm, test) {
         transaction_insert(h, mask, ptr, out) {
           transaction(h);
           assert(owner);
-          assert.equal(mask, test.window ? 80 : 64);
+          assert.equal(mask, test.record ? 208 : test.window ? 80 : 64);
+          if (test.record) {
+            const data = view();
+            const offset = data.getUint32(ptr + 56, true);
+            const size = data.getUint32(ptr + 60, true);
+            assert.equal(data.getBigUint64(ptr + 32, true), test.swr);
+            assert.equal(size, test.record.length);
+            assert(size <= 256);
+            assert.deepEqual(Buffer.from(data.buffer, offset, size), test.record);
+          }
           if (test.window) assert.equal(view().getBigUint64(ptr + 32, true), 120000000000n);
           assert.equal(view().getBigUint64(ptr, true), 30000000000n);
           owner = false;
