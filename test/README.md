@@ -6,6 +6,8 @@ For the merged Pulse deadline fix, use the [FC-G1 pack and offline replay](quali
 
 Use the [FC-G2 two-reader regression](qualification/fc-g2/README.md) to compare a delayed owner with the cache-disabled control. The local test reproduces the strict availability failure without changing the hosted score.
 
+The [FC-G3 interruption run](qualification/fc-g3/README.md) records recovery after disconnects, traps and settlement faults. Host disposal remains unverified and the Viceroy disconnect check is on hold.
+
 For the integrated toolchain, see the [FCQ-00 candidate and hosted acceptance criteria](qualification/fcq-00/README.md).
 Use [FCQ-01 diagnostics](qualification/fcq-01/README.md) to inspect wait, release and delivery timing in a separate local build.
 See [FCQ-02](qualification/fcq-02/README.md) for the six-service transaction rehearsal and hosted QA procedure.

@@ -5,6 +5,7 @@ import './required-read.cases.mjs';
 import './qualification/support.cases.mjs';
 import './qualification/fc-g1/verify.cases.mjs';
 import './qualification/fc-g2/review.cases.cjs';
+import './qualification/fc-g3/review.cases.cjs';
 import ts from 'typescript';
 import * as api from '@pulse-compute/fastly-cache';
 
