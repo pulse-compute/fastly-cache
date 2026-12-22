@@ -25,7 +25,7 @@ async function required(ctx: object, key: string) {
 async function freshness(ctx: object, key: string) {
   const info: Awaited<ReturnType<typeof inspect>> = await inspectRequired(ctx, key);
   if (info.status === 'hit') {
-    const readings: string[] = [info.ageNs, info.maxAgeNs, info.remainingNs];
+    const readings: string[] = [info.ageNs, info.maxAgeNs, info.remainingNs, info.hits, info.staleWhileRevalidateNs];
     // @ts-expect-error A zero reading does not grant permission to fill.
     await fill(ctx, key, info.claim, info.text, 30);
     return readings;

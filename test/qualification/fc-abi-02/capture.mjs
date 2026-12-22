@@ -6,7 +6,7 @@ import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import grants from '../../lookup-grants.json' with { type: 'json' };
+import frozen from './evidence.json' with { type: 'json' };
 import baseline from '../fc-abi-00/baseline.json' with { type: 'json' };
 import { importsByModule } from '../fc-abi-00/inventory.mjs';
 
@@ -38,7 +38,7 @@ for (const guest of ['inspect', 'inspectRequired']) {
   const row = receipt.builds.find(b => b.example === guest);
   assert.equal(hash('sha256', binary), wasm[guest]);
   assert.equal(row.wasm, wasm[guest]);
-  assert.equal(row.pin, grants[guest]['lookup+fill']);
+  assert.equal(row.pin, frozen.builds[guest].grant);
   const imports = importsByModule(WebAssembly.Module.imports(new WebAssembly.Module(binary)));
   assert.deepEqual(imports, { ...baseline.importSets.optional, fastly_cache: core });
   const checks = cases.filter(c => c.guest === guest);

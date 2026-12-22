@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { windowFill } from './qualification/fc-abi-03/window.mjs';
 import grants from './lookup-grants.json' with { type: 'json' };
 
 export const cache = '@pulse-compute/fastly-cache';
@@ -9,9 +10,9 @@ const requiredGrant = grants.lookupRequired['lookup+fill'];
 const cancelGrant = grants.lookup['lookup+cancel'];
 // @outside/bounded-cache-fixture lookup + fill at Pulse fdfbd339.
 const fixtureGrant = 'fe3f9021d209782ef48b0d651f73672b709991cd0d1ef443d5748a92cb0a304b';
-const inspectionDigest = '6c13dc8a7c496587a1a47c0a951555c78e9e2d8eb69e4f71be591fd950ab3ade';
+const inspectionDigest = '30a8b188108af986f6c9aac616b459cc9c806432d0a9e9d3c2fe3717701c36b0';
 const runtime = {
-  inspect: '5391b6e2b868d29986c040a8ae69623b5c6961096b03c0d38e6fdccfb09a9adf',
+  inspect: '3ba74f4c864f7417f356a1a125d410e384cfc69c5002cbb7dff40dce359bb051',
   lookup: '13173d765be09b8e412dc4ac70e3d079f95d06c776515b6c57c6fc7a908dc7f9',
   fill: '65ce0c73c2bb9d04085ad2d3c40a501c4ba5bdcb22ad18d85d27a2f104f10c73',
   cancel: '695155db94e317f6476ed34ff28c8cda572364058b41ceb926e1a6e0e0e448df'
@@ -78,6 +79,7 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
   assert.deepEqual(report.hostUseSites.map(s => s.contributionId).sort(), report.hostContributions.map(c => c.id).sort());
   for (const row of report.hostContributions) {
     const op = row.operation;
+    const digest = test.window && op === 'fill' ? windowFill : runtime[op];
     const declaration = ext.contributions.find(c => c.id === cache + ':' + op);
     for (const c of [row, declaration]) {
       assert.equal(c.package, cache);
@@ -85,12 +87,12 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
       assert.equal(c.service, 'returning.v1');
       assert.equal(c.target.targetId, 'fastly-compute-native');
       assert.equal(c.definition.operation, op);
-      assert.equal(c.definition.runtimeSha256, inspecting && op === 'lookup' ? inspectionDigest : runtime[op]);
+      assert.equal(c.definition.runtimeSha256, inspecting && op === 'lookup' ? inspectionDigest : digest);
     }
     assert.equal(row.contributionId, declaration.id);
     assert.equal(row.sourceSha256, declaration.sha256);
     assert.deepEqual(row.definition, declaration.definition);
-    assert.equal(installedHash(op), runtime[op]);
+    assert.equal(installedHash(op), digest);
     assert.deepEqual(row.definition.wait, op === 'lookup'
       ? { version: 'bounded-wait.v1', capMs: test.capMs ?? 150, reserveMs: 250 } : undefined);
   }

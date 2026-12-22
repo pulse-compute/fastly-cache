@@ -22,6 +22,7 @@ module.exports = function check(wasm, test) {
     request: { path },
     fixtures: { 'https://origin.test/value': { body: 'Featured' } },
     ...test.origin?.options,
+    ...test.location,
     monotonicClock() {
       const phase = events.at(-1) ?? (requestRead ? 'request' : 'initial');
       if (test.clockError === phase) {
@@ -57,7 +58,8 @@ module.exports = function check(wasm, test) {
       }
       imports.fastly_cache = {
         transaction_lookup_async(ptr, n, mask, opts, out) {
-          assert.equal(readUtf8(ptr, n), 'pulse:ct1:site:global:home:public:highlight:r1:v1:utf8');
+          const revision = test.window ? 'r2' : 'r1';
+          assert.equal(readUtf8(ptr, n), 'pulse:ct1:site:global:home:public:highlight:' + revision + ':v1:utf8');
           assert.equal(mask, 0);
           assert(!pending && !acquired);
           pending = true;
@@ -104,7 +106,8 @@ module.exports = function check(wasm, test) {
         transaction_insert(h, mask, ptr, out) {
           transaction(h);
           assert(owner);
-          assert.equal(mask, 64);
+          assert.equal(mask, test.window ? 80 : 64);
+          if (test.window) assert.equal(view().getBigUint64(ptr + 32, true), 120000000000n);
           assert.equal(view().getBigUint64(ptr, true), 30000000000n);
           owner = false;
           if (event('insert')) return 1;

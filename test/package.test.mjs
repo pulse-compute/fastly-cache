@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import './required-read.cases.mjs';
 import './qualification/support.cases.mjs';
+import './qualification/fc-abi-03/score.cases.mjs';
 import './qualification/fc-g1/verify.cases.mjs';
 import './qualification/fc-g2/review.cases.cjs';
 import './qualification/fc-g3/review.cases.cjs';
@@ -54,9 +55,9 @@ test('only inspection hits extend the contract and only inspection selects fresh
     assert.deepEqual(selected.wait, original.wait);
     assert.deepEqual(selected.variants.slice(1), original.variants.slice(1));
     assert.equal(selected.variants[0].status, 'hit');
-    assert.deepEqual(selected.variants[0].fields, ['text', 'ageNs', 'maxAgeNs', 'remainingNs']
+    assert.deepEqual(selected.variants[0].fields, ['text', 'ageNs', 'maxAgeNs', 'remainingNs', 'hits', 'staleWhileRevalidateNs']
       .map(name => ({ name, type: 'string' })));
-    assert.deepEqual(selected.imports, [...original.imports, ...['get_age_ns', 'get_max_age_ns']
+    assert.deepEqual(selected.imports, [...original.imports, ...['get_age_ns', 'get_max_age_ns', 'get_hits', 'get_stale_while_revalidate_ns']
       .map(name => ({ module: 'fastly_cache', name, parameters: ['i32', 'i32'], results: ['i32'] }))]);
   }
 });
