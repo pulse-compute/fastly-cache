@@ -58,7 +58,7 @@ module.exports = function check(wasm, test) {
       }
       imports.fastly_cache = {
         transaction_lookup_async(ptr, n, mask, opts, out) {
-          const revision = test.window ? 'r2' : 'r1';
+          const revision = test.revision ?? (test.window ? 'r2' : 'r1');
           assert.equal(readUtf8(ptr, n), 'pulse:ct1:site:global:home:public:highlight:' + revision + ':v1:utf8');
           assert.equal(mask, 0);
           assert(!pending && !acquired);
@@ -113,6 +113,18 @@ module.exports = function check(wasm, test) {
           cancelAfterSend = trace.some(t => t.name === 'send_downstream');
           return event('cancel');
         },
+        transaction_update(h, mask, ptr) {
+          transaction(h);
+          assert(owner && (test.state & 9) === 9);
+          assert.equal(mask, 152);
+          assert.equal(view().getBigUint64(ptr, true), 60000000000n);
+          assert.equal(view().getBigUint64(ptr + 24, true), 0n);
+          assert.equal(view().getBigUint64(ptr + 32, true), 30000000000n);
+          assert.equal(readUtf8(view().getUint32(ptr + 56, true),
+            view().getUint32(ptr + 60, true)), 'v1:r1:original');
+          owner = false;
+          return event('update');
+        },
         transaction_insert(h, mask, ptr, out) {
           transaction(h);
           assert(owner);
@@ -127,7 +139,7 @@ module.exports = function check(wasm, test) {
             assert.deepEqual(Buffer.from(data.buffer, offset, size), test.record);
           }
           if (test.window) assert.equal(view().getBigUint64(ptr + 32, true), 120000000000n);
-          assert.equal(view().getBigUint64(ptr, true), 30000000000n);
+          assert.equal(view().getBigUint64(ptr, true), test.ttl ?? 30000000000n);
           owner = false;
           if (event('insert')) return 1;
           writer = true;
@@ -235,7 +247,7 @@ module.exports = function check(wasm, test) {
   if (test.events.includes('cancel')) assert.equal(cancelAfterSend, false);
   assert.equal(clockFailed, !!test.clockError);
   assert.equal(ticks, test.ticks);
-  assert.equal(published, test.events.includes('publish') ? 'Featured' : undefined);
+  assert.equal(published, test.events.includes('publish') ? (test.value ?? 'Featured') : undefined);
   const sends = trace.filter(t => t.name === 'send_downstream').length;
   assert.equal(sends, test.trap ? 0 : 1);
   return { ...row, events, ticks, elapsed: now, clockError: test.clockError, clockFailed,

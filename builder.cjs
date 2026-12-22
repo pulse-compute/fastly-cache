@@ -16,14 +16,22 @@ function replaceOnce(source, site, replacement) {
   return parts.join(replacement);
 }
 
-function inspectionRuntime() {
+function inspectionRuntime(owner = false) {
   let source = readRuntime('lookup');
   const state = 'const state = load<i32>(ptr+20)';
   source = replaceOnce(source, state, state + `
     const freshness = new Freshness()
     if ((state & 1) != 0) freshness.read(h, ptr+32, key)`);
   source = replaceOnce(source, 'result = openHit(h, ptr)', 'result = freshness.attach(openHit(h, ptr))');
-  return replaceOnce(readRuntime('metadata'), 'validRecord', 'validReadRecord') + readRuntime('inspect') + source;
+  let inspection = readRuntime('inspect');
+  if (owner) {
+    const obligation = 'if ((state & 8) != 0) {';
+    source = replaceOnce(source, obligation, obligation +
+      '\n      if ((state & 1) != 0) return transferOwner(h, key, freshness)');
+    inspection = replaceOnce(inspection, 'result.status != "hit"',
+      'result.status != "hit" && result.status != "revalidate"') + readRuntime('owner');
+  }
+  return replaceOnce(readRuntime('metadata'), 'validRecord', 'validReadRecord') + inspection + source;
 }
 
 // Keep claim consumption, body writes and cleanup identical to an ordinary fill.
@@ -43,7 +51,9 @@ function metadataRuntime() {
   return replaceOnce(readRuntime('metadata'), 'validRecord', 'validWriteRecord') + source;
 }
 
-function contribution(name) {
+const isOwner = name => name === 'lookupForRefresh' || name === 'lookupRequiredForRefresh';
+
+function contribution(name, owner = false) {
   const { hostExtensions } = require('@pulse-compute/wasm-contracts/provider/toolchain');
   if (typeof hostExtensions?.returning?.binding !== 'function') {
     throw new Error('Fastly Cache requires Pulse returning host extensions with bounded wait support.');
@@ -51,8 +61,15 @@ function contribution(name) {
   if (!Object.hasOwn(definitions, name)) throw new Error('Unknown cache operation');
   const definition = definitions[name];
   const { operation } = definition;
-  const runtime = name === 'inspect' || name === 'inspectRequired' ? inspectionRuntime()
+  let runtime = isOwner(name) ? inspectionRuntime(true)
+    : name === 'inspect' || name === 'inspectRequired' ? inspectionRuntime()
     : name === 'fillWithMetadata' ? metadataRuntime() : readRuntime(operation);
+  if (owner === true && operation === 'fill') {
+    // A cold-miss claim may insert. A revalidation claim may only update or cancel.
+    const consumed = 'if (h == -1) return failure("claim")';
+    runtime = replaceOnce(runtime, consumed, consumed +
+      '\n  if (heldRevision.length) return rejectFill(h, failure("claim"))');
+  }
   return { id: npmPackage + ':' + operation, version: hostExtensions.VERSION, kind: 'host-extension',
     mediaType: 'text/assemblyscript', package: npmPackage, contractId,
     data: hostExtensions.returning.binding(definition, '__fastly_cache_' + operation, runtime) };
@@ -107,8 +124,14 @@ function build({ typescript: ts, sourceFile: source }) {
     ts.forEachChild(node,visit);
   }
   visit(source);
+  const owner = isOwner(used.get('lookup'));
+  if (used.has('refresh') && !owner) {
+    diagnostics.push({ code: 'PULSE_HOST_EXTENSION_PLACEMENT', severity: 'error',
+      loc: effects.find(e => e.operation === 'refresh').loc,
+      message: 'Refresh requires lookupForRefresh or lookupRequiredForRefresh in the same build.' });
+  }
   const hasErrors = diagnostics.length > 0;
   return { artifact: { version: 'pulse.fastly-cache.v1', status: hasErrors ? 'error' : 'ok', contractId, package: npmPackage },
-    canonicalEffects: effects, realizationArtifacts: [...used.values()].map(contribution), diagnostics, hasErrors };
+    canonicalEffects: effects, realizationArtifacts: [...used.values()].map(name => contribution(name, owner)), diagnostics, hasErrors };
 }
 module.exports = { build, contribution };

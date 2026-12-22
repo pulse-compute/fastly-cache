@@ -31,6 +31,10 @@ GETs are **additional attempts at that step**. A reader may dispatch at most one
 | Result | Claim and next action | Final authority and response | GETs | Cleanup |
 |---|---|---|---:|---|
 | `lookup.hit` | None. Validate exactly, including empty text. No repair. | Recheck access and winner after waiting. Serve 200 hit only on success. Invalid bytes give strict 502 or guarded 503. | 0 | Close acquired body and transaction once. |
+| `lookup.revalidate` | Opt-in found owner with proof. Recheck permission and winning revision. | No stale text. Update once on a match or cancel. | 0 | Release on abandonment. |
+| `refresh.refreshed` | Metadata and TTL renewed. Claim spent. | No new permission to deliver. Verify via a subsequent eligible read. | 0 | Close once without a body writer. |
+| `refresh.ineligible` | Permission, proof or options did not qualify. | Withhold. Use the winning key on a separate eligible read. | 0 | Cancel and close. |
+| `refresh.error` | Never retry a dispatched update. | Withhold and preserve the reported outcome. | 0 | Close once. Record cleanup uncertainty separately. |
 | `lookup.miss` | Owner. Read and verify the value or abandon. Only this reader may fill or cancel. | Strict verifies access, winner and mode before fill. Guarded checks before GET, before fill and before delivery. Follow the settlement rows. | 0–1 | Settle once. Cancel an unused claim on live abandonment. |
 | `lookup.timeout` | None. Stop waiting. Only guarded may admit fallback. | Strict 503. Optional 200 omission without protected content. No frozen verify on either path. Guarded follows the rule below. | 0 strict/optional, 0–1 guarded | Drop the pending handle once before continuation. No transaction cancel. |
 | `lookup.skipped` | None. No second lookup. Same mode choices as timeout. | Strict 503 or optional omission without a frozen verify. Guarded must still have time for a fresh check and GET. | 0 strict/optional, 0–1 guarded | No handle before dispatch. After dispatch drop the waiter once. |

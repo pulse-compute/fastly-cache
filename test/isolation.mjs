@@ -101,7 +101,7 @@ function control(output, id) {
 // raw comparison between the two identical-source builds.
 function checkUnused(plain, unused) {
   assert.equal(readFileSync(join(unused.dir, 'app.ts'), 'utf8'),
-    `import {lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel} from '${cache}'; ` + readFileSync(join(plain.dir, 'app.ts'), 'utf8'));
+    `import {lookup, lookupRequired, inspect, inspectRequired, lookupForRefresh, lookupRequiredForRefresh, refresh, fill, fillWithMetadata, cancel} from '${cache}'; ` + readFileSync(join(plain.dir, 'app.ts'), 'utf8'));
   const body = ({ source: { sourceHash, projectSourceHash, ...source }, ...rest }) => ({ source, ...rest });
   assert.deepEqual(body(plain.plan), body(unused.plan));
   assert.deepEqual(plain.imports, unused.imports);

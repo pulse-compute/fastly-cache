@@ -1,0 +1,297 @@
+{
+  "pulse": "6baa703cc1a31aa8df58688506ef6f005286d46c",
+  "cacheTarball": "813d680f8e85a89ec44296a4d3687f463a2b06cc9b913716fa34f43490d89c56",
+  "builds": {
+    "lookupForRefresh": {
+      "bytes": 42862,
+      "sha256": "26d36dfe1578abbc3a6a257165bdad199aefdd096b9e97aef127ba4c120a4153",
+      "grant": "9d777ddd90ae1c86a7d4b3bf881cdc682d8673a5a9c468997ab743ca11c59b73",
+      "cases": 24
+    },
+    "lookupRequiredForRefresh": {
+      "bytes": 42862,
+      "sha256": "2b8ccfea23c3871a1987487c49b0d104c710ead6f2794bca4c5cee357be35e2f",
+      "grant": "96924529fb368b409464b80c24631e24ba9075d5c65c4cfd8b6eb1080adf4d4b",
+      "cases": 24
+    },
+    "authority": {
+      "bytes": 41361,
+      "sha256": "56a46ecd1861b3c3c19fdf71f4b2fe14255feacd1a0f00a3d08ff3abf8de6a62",
+      "grant": "96924529fb368b409464b80c24631e24ba9075d5c65c4cfd8b6eb1080adf4d4b",
+      "cases": 6
+    }
+  },
+  "rejected": [
+    "refresh-inspect-grant",
+    "refresh-short-grant"
+  ],
+  "core": [
+    "cache_busy_handle_wait",
+    "close",
+    "close_busy",
+    "get_age_ns",
+    "get_body",
+    "get_hits",
+    "get_length",
+    "get_max_age_ns",
+    "get_stale_while_revalidate_ns",
+    "get_state",
+    "get_user_metadata",
+    "transaction_cancel",
+    "transaction_insert",
+    "transaction_lookup_async",
+    "transaction_update"
+  ],
+  "coverage": {
+    "implemented": 15,
+    "adjusted": 18,
+    "full": 29
+  },
+  "local": {
+    "status": "passed",
+    "version": "0.22.0",
+    "sha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32",
+    "results": {
+      "lookupForRefresh": {
+        "rows": [
+          {
+            "path": "seed",
+            "body": "filled"
+          },
+          {
+            "path": "renew",
+            "body": "refreshed"
+          },
+          {
+            "path": "verify",
+            "body": "Featured",
+            "max": "60000000000",
+            "age": "6559481"
+          }
+        ],
+        "calls": [
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "transaction_insert",
+          "close",
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "get_age_ns",
+          "get_max_age_ns",
+          "get_hits",
+          "get_stale_while_revalidate_ns",
+          "get_user_metadata",
+          "transaction_update",
+          "close",
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "get_age_ns",
+          "get_max_age_ns",
+          "get_hits",
+          "get_stale_while_revalidate_ns",
+          "get_user_metadata",
+          "get_length",
+          "get_body",
+          "close"
+        ]
+      },
+      "lookupRequiredForRefresh": {
+        "rows": [
+          {
+            "path": "seed",
+            "body": "filled"
+          },
+          {
+            "path": "renew",
+            "body": "refreshed"
+          },
+          {
+            "path": "verify",
+            "body": "Featured",
+            "max": "60000000000",
+            "age": "5640507"
+          }
+        ],
+        "calls": [
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "transaction_insert",
+          "close",
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "get_age_ns",
+          "get_max_age_ns",
+          "get_hits",
+          "get_stale_while_revalidate_ns",
+          "get_user_metadata",
+          "transaction_update",
+          "close",
+          "transaction_lookup_async",
+          "cache_busy_handle_wait",
+          "get_state",
+          "get_age_ns",
+          "get_max_age_ns",
+          "get_hits",
+          "get_stale_while_revalidate_ns",
+          "get_user_metadata",
+          "get_length",
+          "get_body",
+          "close"
+        ]
+      }
+    },
+    "overlap": {
+      "passed": {
+        "race": 1,
+        "revoke": 1,
+        "cancel": 1,
+        "fault": 1
+      },
+      "transactions": 13
+    }
+  },
+  "diagnostic": {
+    "sha256": "2cc40ea10ffbe3e782780c4d4f197c8aa1b2758178aac7853799bcec5afd8277",
+    "bytes": 20065,
+    "contracts": {
+      "lookupRequiredForRefresh": "ff6a23ed1c8a0ed15cefcea242a662acd2406bdf6f976824826fa091e7f3a790",
+      "fillWithMetadata": "298b55fa9ae2732699aa82a5ef215da4c02b0f2602e74c043beb46d7f1ab41b6",
+      "refresh": "ca15b3a61499989d7987ef6f0f99a19cd6ebb315112ec8f5643bc74b966c71d3",
+      "cancel": "695155db94e317f6476ed34ff28c8cda572364058b41ceb926e1a6e0e0e448df"
+    }
+  },
+  "hosted": {
+    "deployed": [
+      "2b8ccfea23c3871a1987487c49b0d104c710ead6f2794bca4c5cee357be35e2f",
+      "2cc40ea10ffbe3e782780c4d4f197c8aa1b2758178aac7853799bcec5afd8277"
+    ],
+    "propagation": [
+      6,
+      2
+    ],
+    "reader": [
+      {
+        "path": "seed",
+        "body": "filled"
+      },
+      {
+        "path": "renew",
+        "body": "refreshed"
+      },
+      {
+        "path": "verify",
+        "body": "Featured",
+        "age": "2621000000",
+        "max-age": "60000000000",
+        "window": "30000000000"
+      }
+    ],
+    "summary": {
+      "passed": {
+        "race": 3,
+        "revoke": 2,
+        "cancel": 2,
+        "fault": 3
+      },
+      "transactions": 39
+    },
+    "retired": true,
+    "trials": [
+      [
+        {
+          "scenario": "race",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"refreshed","matched":true,"same":false,"age":"2003000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"3000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "revoke",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"ineligible","matched":true,"same":false,"age":"2002000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "cancel",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"cancelled","matched":true,"same":false,"age":"2002000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "fault",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"update-unknown","matched":true,"same":false,"age":"2002000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"2000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        }
+      ],
+      [
+        {
+          "scenario": "race",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"refreshed","matched":true,"same":false,"age":"2005000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"2000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "revoke",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":15,"before":"revalidate","after":"cancelled","matched":true,"same":false,"age":"2005000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "cancel",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":15,"before":"revalidate","after":"cancelled","matched":true,"same":false,"age":"2003000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "fault",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"update-unknown","matched":true,"same":false,"age":"2004000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"2000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        }
+      ],
+      [
+        {
+          "scenario": "race",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"refreshed","matched":true,"same":false,"age":"2002000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"4000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "revoke",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"ineligible","matched":true,"same":false,"age":"2004000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "cancel",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"cancelled","matched":true,"same":false,"age":"2001000000","max":"1000000000","swr":"120000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":1,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":7,"before":"bypass","after":"bypass","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0}
+        },
+        {
+          "scenario": "fault",
+          "seed": {"state":8,"before":"miss","after":"filled","matched":false,"same":false,"age":"","max":"","swr":"","updates":0,"ack":-1,"inserts":1,"writes":1,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "owner": {"state":15,"before":"revalidate","after":"update-unknown","matched":true,"same":false,"age":"2002000000","max":"1000000000","swr":"120000000000","updates":1,"ack":0,"inserts":0,"writes":0,"reads":0,"cancels":0,"closed":1,"outstanding":0},
+          "peer": null,
+          "verify": {"state":3,"before":"hit","after":"hit","matched":true,"same":true,"age":"3000000","max":"60000000000","swr":"30000000000","updates":0,"ack":-1,"inserts":0,"writes":0,"reads":1,"cancels":0,"closed":1,"outstanding":0}
+        }
+      ]
+    ]
+  }
+}
