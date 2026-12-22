@@ -1,5 +1,7 @@
 # Installed Fastly Native consumer
 
+The [FC-ABI-06 qualification](qualification/fc-abi-06/README.md) covers installed reader costs, hosted Core Cache calls, protected-reader results and rollback. Run `node --test test/qualification/fc-abi-06/check.test.mjs` to replay the evidence offline.
+
 ## RC.2 lookup profiles
 
 Use the [reviewed grants](lookup-grants.json) and a Pulse pack containing [the pre-send cleanup fix](https://github.com/pulse-compute/pulse/pull/691). The optional handler keeps `lookup` at 150 ms. The required handler uses `lookupRequired` at 1,000 ms with a 4 s request budget. Each lowers to the same canonical `lookup` with a 250 ms reserve. The opt-in FC-R3 origin fallback below remains a separate 150 ms experiment. Historical pins and results describe their original builds.
