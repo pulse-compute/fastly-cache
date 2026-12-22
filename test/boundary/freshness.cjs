@@ -9,10 +9,12 @@ const cli = require('@pulse-compute/provider-fastly/testing/fastly-cli');
 const check = require('./host.cjs');
 
 const output = process.argv[2];
+const windowFixture = process.argv[3] === 'window';
 const wasm = {}, cases = [];
 const fields = ['x-age-ns', 'x-max-age-ns', 'x-remaining-ns'];
+const observations = ['x-hits', 'x-swr-ns'];
 const start = 'start select acquire state';
-const measured = start + ' get_age_ns get_max_age_ns';
+const measured = start + ' get_age_ns get_max_age_ns get_hits get_stale_while_revalidate_ns';
 const hit = measured + ' length body readerClose close';
 const fill = ' insert write publish close';
 const unknown = 'unavailable';
@@ -20,14 +22,26 @@ const limit = (1n << 64n) - 1n;
 
 function controlled(bytes, guest, cap) {
   function replay(name, age, maximum, expected, overrides = {}) {
-    const test = { name, guest, ticks: cap, hit: true, events: hit, body: 'Featured',
-      freshness: { get_age_ns: age, get_max_age_ns: maximum }, ...overrides };
+    const { hits = 7n, swr = 0n, missingLocation, ...options } = overrides;
+    const location = missingLocation ? { environmentSizeStatus: 1 }
+      : { environment: { FASTLY_POP: 'DEN', FASTLY_REGION: 'US-West' } };
+    const test = { name, guest, window: windowFixture, ticks: cap, hit: true, events: hit, body: 'Featured',
+      freshness: { get_age_ns: age, get_max_age_ns: maximum, get_hits: hits,
+        get_stale_while_revalidate_ns: swr }, location, ...options };
     const row = check(bytes, test);
     const headers = new Map(row.headers);
     const actual = fields.map(field => headers.get(field));
     assert.deepEqual(actual, expected ?? [undefined, undefined, undefined], name);
+    const observed = observations.map(field => headers.get(field));
+    const render = value => typeof value === 'bigint' ? String(value) : unknown;
+    assert.deepEqual(observed, expected ? [render(hits), render(swr)] : [undefined, undefined], name);
+    if (row.status === 200) {
+      assert.equal(headers.get('x-cache-outcome'), expected ? 'hit' : 'filled');
+      assert.deepEqual([headers.get('x-pop'), headers.get('x-region')],
+        missingLocation ? ['unknown', 'unknown'] : ['DEN', 'US-West']);
+    }
     cases.push({ guest, name, events: row.events, status: row.status, body: row.body,
-      ...(expected && { readings: actual }) });
+      ...(expected && { readings: actual, observed }) });
   }
   replay('fresh', 3n, 11n, ['3', '11', '8']);
   replay('initial age', 5000000001n, 30000000000n, ['5000000001', '30000000000', '24999999999']);
@@ -40,11 +54,22 @@ function controlled(bytes, guest, cap) {
   replay('missing maximum', 42n, 10, ['42', unknown, unknown]);
   replay('zero age, failed maximum', 0n, 1, ['0', unknown, unknown]);
   replay('both fail', 1, 5, [unknown, unknown, unknown]);
+  const fresh = ['3', '11', '8'];
+  replay('zero hits and window', 3n, 11n, fresh, { hits: 0n });
+  replay('configured window', 3n, 11n, fresh, { swr: 120000000000n });
+  replay('unsigned observations', 3n, 11n, fresh, { hits: limit, swr: limit });
+  replay('missing hits', 3n, 11n, fresh, { hits: 10, swr: 120000000000n });
+  replay('missing window', 3n, 11n, fresh, { swr: 10 });
+  replay('unsupported hits', 3n, 11n, fresh, { hits: 5 });
+  replay('unsupported window', 3n, 11n, fresh, { swr: 5 });
+  replay('unsupported observations', 3n, 11n, fresh, { hits: 5, swr: 5 });
+  replay('no location hit', 3n, 11n, fresh, { missingLocation: true });
+  replay('no location fill', 1, 1, null, { hit: false, events: start + fill, missingLocation: true });
   replay('cold owner', 1, 1, null, { hit: false, events: start + fill });
   replay('stale owner', 5, 10, null, { hit: false, state: 15, events: measured + fill });
   const unavailable = { hit: false, status: 503, body: 'Unavailable' };
-  replay('stale follower', 1n, 10n, null, { ...unavailable, state: 7, events: measured + ' close' });
-  replay('failed stale follower readings', 1, 1, null, { ...unavailable, state: 7, events: measured + ' close' });
+  replay('stale follower', 1n, 10n, null, { ...unavailable, state: 7, swr: 120000000000n, events: measured + ' close' });
+  replay('failed stale follower readings', 1, 1, null, { ...unavailable, state: 7, swr: 120000000000n, events: measured + ' close' });
   replay('no object', 0n, 0n, null, { ...unavailable, state: 0, events: start + ' close' });
   replay('timeout', 0n, 0n, null, { ...unavailable, noReady: true, wake: cap * 1000000, events: 'start select drop' });
   replay('read failure', 1n, 2n, null, { ...unavailable, hit: true, fail: 'length', events: measured + ' length close' });
@@ -71,26 +96,32 @@ async function main() {
         const res = await fetch(service.baseUrl + path, { signal: AbortSignal.timeout(5000), redirect: 'error' });
         assert.equal(res.status, 200);
         assert.equal(await res.text(), 'Featured');
+        assert.equal(res.headers.get('x-window-fixture'), windowFixture ? '120' : null);
         const values = fields.map(field => res.headers.get(field));
+        const observed = observations.map(field => res.headers.get(field));
+        assert.deepEqual(observed, path === '/cold' ? [null, null] : [unknown, unknown]);
         if (path === '/cold') assert.deepEqual(values, [null, null, null]);
         else {
           for (const value of values) assert.match(value, /^\d+$/);
           const [age, max, remaining] = values.map(BigInt);
           assert.equal(max, 30000000000n);
           assert.equal(age + remaining, max);
-          local.hits.push({ guest, ageNs: values[0], maxAgeNs: values[1], remainingNs: values[2] });
+          local.hits.push({ guest, ageNs: values[0], maxAgeNs: values[1], remainingNs: values[2], hits: observed[0], staleWhileRevalidateNs: observed[1] });
         }
       }
     } finally {
       await service.stop();
     }
     const calls = Array.from(service.logs.stdout.matchAll(/module="fastly_cache" function="(\w+)"\}: result=(.*)/g), m => {
-      assert.match(m[2], /^Ok\(/);
+      if (['get_hits', 'get_stale_while_revalidate_ns'].includes(m[1])) {
+        assert.equal(m[2], 'Err(NotAvailable("Cache API primitives"))');
+      } else assert.match(m[2], /^Ok\(/);
       return m[1];
     });
     const lookup = ['transaction_lookup_async', 'cache_busy_handle_wait', 'get_state'];
     assert.deepEqual(calls, [...lookup, 'transaction_insert', 'close',
-      ...lookup, 'get_age_ns', 'get_max_age_ns', 'get_length', 'get_body', 'close']);
+      ...lookup, 'get_age_ns', 'get_max_age_ns', 'get_hits', 'get_stale_while_revalidate_ns',
+      'get_length', 'get_body', 'close']);
   }
   fs.writeFileSync(join(output, 'freshness.json'), JSON.stringify({ wasm, cases, local }, null, 2) + '\n');
 }

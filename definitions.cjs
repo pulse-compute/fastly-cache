@@ -20,8 +20,10 @@ const lookup = { id, operation: 'lookup', inputs: [key],
 const inspect = {
   ...lookup,
   variants: lookup.variants.map(v => v.status === 'hit'
-    ? variant('hit', ...v.fields, input('ageNs'), input('maxAgeNs'), input('remainingNs')) : v),
-  imports: [...lookup.imports, abi('get_age_ns', 2), abi('get_max_age_ns', 2)]
+    ? variant('hit', ...v.fields, input('ageNs'), input('maxAgeNs'), input('remainingNs'),
+      input('hits'), input('staleWhileRevalidateNs')) : v),
+  imports: [...lookup.imports, abi('get_age_ns', 2), abi('get_max_age_ns', 2),
+    abi('get_hits', 2), abi('get_stale_while_revalidate_ns', 2)]
 };
 const required = profile => ({ ...profile, wait: { ...profile.wait, capMs: 1000 } });
 

@@ -47,17 +47,19 @@ To migrate a required reader, import `lookupRequired as lookup` and review the n
 
 ## Inspecting freshness
 
-Choose `inspect` or `inspectRequired` at build time to read object age and maximum age. On a hit the result carries the same `text` plus three strings in **nanoseconds**. Decimal strings preserve unsigned 64-bit precision. An empty string means unavailable. The string `"0"` is a valid measurement.
+Choose `inspect` or `inspectRequired` at build time to read object freshness, hit count and the configured stale window. On a hit the result carries the same `text` plus five strings. Decimal strings preserve unsigned 64-bit precision. An empty string means unavailable. The string `"0"` is a valid measurement.
 
 | Hit field | Meaning |
 | --- | --- |
 | `ageNs` | Host-reported object age, which can include initial age. It cannot establish residence time at this POP. |
 | `maxAgeNs` | The object's configured maximum age. |
 | `remainingNs` | Maximum age minus age, clamped at zero before conversion. Empty if either input is missing. |
+| `hits` | Host-reported object hit count. To measure request hit rate, divide observed hits by total requests in the sample. |
+| `staleWhileRevalidateNs` | Configured stale-while-revalidate window in nanoseconds. Stale delivery stays disabled. |
 
-The cache state determines whether the read is eligible and who owns a fill. Missing measurements leave the other getter independent. Neither zero remaining time nor a getter error can grant a claim, trigger a retry or change a hit into a miss. Only the diagnostic example sends readings as headers.
+The cache state determines whether the read is eligible and who owns a fill. Each getter can fail independently. Neither zero remaining time nor a getter error can grant a claim, trigger a retry or change a hit into a miss. Only the diagnostic example sends readings as headers.
 
-Inspection adds `fastly_cache.get_age_ns` and `fastly_cache.get_max_age_ns` and needs its own reviewed grant for each wait and operation set. Hosts must link both imports. To omit them, select the corresponding ordinary lookup and its original grant. See the [installed checks](test/README.md#freshness-inspection).
+Inspection adds four `fastly_cache` imports, `get_age_ns`, `get_max_age_ns`, `get_hits` and `get_stale_while_revalidate_ns`. Update the inspection grant for your wait profile and operation set. Hosts must link all four imports. Viceroy 0.22.0 returns unsupported for the last two. The diagnostic example also reads optional POP and region after lookup. These values never enter the cache key or stored body. To omit them, select the corresponding ordinary lookup and its original grant. See the [installed checks](test/README.md#freshness-inspection).
 
 ## Ownership and limits
 

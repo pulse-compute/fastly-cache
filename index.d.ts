@@ -6,13 +6,17 @@ type Failure = { status: 'error', code: 'key' | 'ttl' | 'utf8' | 'claim' | 'budg
   | 'read' | 'insert' | 'write' | 'cancel' | 'close', outcome: 'not-written' | 'committed' | 'unknown' };
 type Hit = { status: 'hit', text: string };
 type Other = { status: 'miss', claim: Claim } | { status: 'timeout' } | { status: 'skipped' } | Bypass | Failure;
-/** Unsigned decimal nanoseconds. Each unavailable reading is the empty string. */
+/** Unsigned decimal counts and nanoseconds. Each unavailable reading is the empty string. */
 type Freshness = {
   /** Object age can include initial age. */
   ageNs: string;
   maxAgeNs: string;
   /** Saturates at zero. Empty if either measurement is unavailable. */
   remainingNs: string;
+  /** Host-reported hit count for this object. */
+  hits: string;
+  /** Configured window in nanoseconds. Does not enable stale delivery. */
+  staleWhileRevalidateNs: string;
 };
 /** Up to 150 ms of readiness waiting, with 250 ms reserved. */
 export function lookup(ctx: object, key: string): Promise<Hit | Other>;

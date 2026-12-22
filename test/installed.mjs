@@ -1,4 +1,5 @@
 // Run from this checkout with a trusted pack-release output. See test/README.md.
+import { fixtureRoot, withWindow } from './qualification/fc-abi-03/window.mjs';
 import { cache, cases, checkAdmission, grant, observed, inspections } from './admission.mjs';
 import { checkIsolation, checkRelease, checkDependencies } from './isolation.mjs';
 import { variants } from './transactions/variants.mjs';
@@ -12,10 +13,11 @@ import { basename, join, relative, resolve, sep } from 'node:path';
 
 const isolationOnly = process.argv[4] === '--isolation-only';
 const requiredRead = process.argv[4] === '--required-read';
-const freshness = process.argv[4] === '--freshness';
+const windowFixture = process.argv[4] === '--window-fixture';
+const freshness = windowFixture || process.argv[4] === '--freshness';
 const observe = process.argv[4] === '--observations';
 assert.equal(process.argv.length, isolationOnly || requiredRead || observe || freshness ? 5 : 4,
-  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read | --observations | --freshness]');
+  'Usage: node test/installed.mjs PULSE_PACK NEW_RESULTS [--isolation-only | --required-read | --observations | --freshness | --window-fixture]');
 const root = resolve(import.meta.dirname, '..');
 const pack = fs.realpathSync(process.argv[2]);
 const output = resolve(process.argv[3]);
@@ -107,7 +109,7 @@ function stage(dir, withCache) {
   checkRelease(manifest.packages);
   const packages = [...manifest.packages];
   if (withCache) {
-    const [own] = JSON.parse(run(root, 'npm', 'pack', '--ignore-scripts', '--json', '--pack-destination', output));
+    const [own] = JSON.parse(run(windowFixture ? fixtureRoot(root, temp) : root, 'npm', 'pack', '--ignore-scripts', '--json', '--pack-destination', output));
     assert.equal(own.name, cache);
     packages.push({ ...own, tarball: own.filename, sha256: hash(join(output, own.filename)) });
   }
@@ -321,19 +323,22 @@ try {
   receipt.isolation = { report: hash(join(output, 'isolation.json')), control };
   console.log('Passed cache isolation', control.wasm);
   if (freshness) {
-    for (const test of inspections) {
+    for (const test of windowFixture ? inspections.map(withWindow) : inspections) {
       console.log('Checking', test.id);
       receipt.builds.push(build(dir, test));
     }
-    for (const test of [
+    for (const test of windowFixture ? [
+      { ...withWindow(inspections[0]), id: 'window-stock-grant', pin: inspections[0].pin }
+    ] : [
       { ...inspections[0], id: 'inspect-plain-grant', pin: grant },
+      { ...inspections[0], id: 'inspect-previous-grant', pin: 'aeeca582b719aa979b52a2c740aac35eb49ca706a900e53ead986418ad9279f6' },
       { ...inspections[1], id: 'inspect-short-grant', pin: inspections[0].pin },
       { ...cases[0], id: 'ordinary-inspect-grant', pin: inspections[0].pin }
     ]) receipt.rejections.push(build(dir, { ...test, error: 'PULSE_HOST_EXTENSION_BINDING' }));
     for (const file of ['host.cjs', 'freshness.cjs']) {
       fs.copyFileSync(join(import.meta.dirname, 'boundary', file), join(dir, file));
     }
-    run(dir, process.execPath, '--no-global-search-paths', 'freshness.cjs', output);
+    run(dir, process.execPath, '--no-global-search-paths', 'freshness.cjs', output, windowFixture ? 'window' : 'stock');
     const report = join(output, 'freshness.json');
     const { wasm, cases: checks, local } = read(report);
     for (const b of receipt.builds) assert.equal(wasm[b.example], b.wasm);

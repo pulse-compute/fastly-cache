@@ -1,0 +1,228 @@
+{
+  "pulse": "6baa703cc1a31aa8df58688506ef6f005286d46c",
+  "added": [
+    "get_hits",
+    "get_stale_while_revalidate_ns"
+  ],
+  "coverage": {
+    "implemented": 13,
+    "adjusted": 18,
+    "full": 29
+  },
+  "reader": {
+    "cacheTarball": "eb6cbebfa09acbab450c022c57991ee6c18a48b0b85ab4d1fcb964dca8ab1df7",
+    "builds": {
+      "inspect": {
+        "bytes": 37075,
+        "sha256": "0f41bdd7a0b46ad055a84745d2fed4c81bccc5d8a5ae5d9837556d6ce1086c2f",
+        "grant": "bb35c032176488c80303c6a6f3b9ea717aa7e54744a8776036706615d4e58b07",
+        "lookup": "a3837c157ab820421d0f3f092036104a9b0eef21f4ee2068a6415c673d627ace",
+        "controlledCases": 28
+      },
+      "inspectRequired": {
+        "bytes": 37075,
+        "sha256": "1842ea6cb984852f85211e278f7e3bd713eaa5f1d8d276ec0de04b15c4c8bea4",
+        "grant": "46ad20136d6f89d540cbaf62657169106473b1264bcca3689b25e17173a0ec50",
+        "lookup": "3cdf41cab4fe586ea4af20131e6a83026e576d92b274777fc23bf56c2769f4da",
+        "controlledCases": 28
+      }
+    },
+    "rejected": [
+      "inspect-plain-grant",
+      "inspect-previous-grant",
+      "inspect-short-grant",
+      "ordinary-inspect-grant"
+    ],
+    "local": {
+      "status": "passed",
+      "version": "0.22.0",
+      "sha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32",
+      "hits": [
+        {
+          "guest": "inspect",
+          "ageNs": "13903330",
+          "maxAgeNs": "30000000000",
+          "remainingNs": "29986096670",
+          "hits": "unavailable",
+          "staleWhileRevalidateNs": "unavailable"
+        },
+        {
+          "guest": "inspectRequired",
+          "ageNs": "8086410",
+          "maxAgeNs": "30000000000",
+          "remainingNs": "29991913590",
+          "hits": "unavailable",
+          "staleWhileRevalidateNs": "unavailable"
+        }
+      ]
+    }
+  },
+  "writerFixture": {
+    "cacheTarball": "dc97f857a5cc1ca6e37b37fcdd39706d120f7536a5d49cce233d74dbe4008ca8",
+    "builds": {
+      "inspect": {
+        "bytes": 37201,
+        "sha256": "53089f7b6926ad82f3d2012d054e539f72b29e7e93373115becac7d955bdd168",
+        "grant": "5edac57f56a869b55793ecccb35c9e78781c837d20105457b43966399c67af94",
+        "lookup": "a3837c157ab820421d0f3f092036104a9b0eef21f4ee2068a6415c673d627ace",
+        "controlledCases": 28
+      },
+      "inspectRequired": {
+        "bytes": 37201,
+        "sha256": "ba2bd711f773716643002658b9e4419386c302e77debf7c1f6a9247e966ca333",
+        "grant": "e114bc206907a5f2cef010a66656177b3dcbabba78bab2660ff2d31cb2c9ca01",
+        "lookup": "3cdf41cab4fe586ea4af20131e6a83026e576d92b274777fc23bf56c2769f4da",
+        "controlledCases": 28
+      }
+    },
+    "rejected": [
+      "window-stock-grant"
+    ],
+    "local": {
+      "status": "passed",
+      "version": "0.22.0",
+      "sha256": "f36b911a9ffd2c85816d62f5a56d347e40530f9b62cbeaa9bac128bc2eeb1c32",
+      "hits": [
+        {
+          "guest": "inspect",
+          "ageNs": "15229880",
+          "maxAgeNs": "30000000000",
+          "remainingNs": "29984770120",
+          "hits": "unavailable",
+          "staleWhileRevalidateNs": "unavailable"
+        },
+        {
+          "guest": "inspectRequired",
+          "ageNs": "4893832",
+          "maxAgeNs": "30000000000",
+          "remainingNs": "29995106168",
+          "hits": "unavailable",
+          "staleWhileRevalidateNs": "unavailable"
+        }
+      ]
+    }
+  },
+  "hosted": {
+    "wasm": [
+      "0f41bdd7a0b46ad055a84745d2fed4c81bccc5d8a5ae5d9837556d6ce1086c2f",
+      "ba2bd711f773716643002658b9e4419386c302e77debf7c1f6a9247e966ca333"
+    ],
+    "retired": true,
+    "propagation": {
+      "1": 6,
+      "2": 5
+    },
+    "summary": {
+      "requests": 12,
+      "hits": 10,
+      "fills": 2,
+      "hitRate": 0.8333333333333334
+    },
+    "samples": [
+      {
+        "id": "4e5b4333de44cef8",
+        "version": 1,
+        "outcome": "filled",
+        "pop": "DEN",
+        "region": "US-Central"
+      },
+      {
+        "id": "8f7368df163a5199",
+        "version": 1,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "1",
+        "staleWhileRevalidateNs": "0"
+      },
+      {
+        "id": "75cef08e0cc78846",
+        "version": 1,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "2",
+        "staleWhileRevalidateNs": "0"
+      },
+      {
+        "id": "5416fc572c34962a",
+        "version": 1,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "3",
+        "staleWhileRevalidateNs": "0"
+      },
+      {
+        "id": "b14e4515b40dc694",
+        "version": 1,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "4",
+        "staleWhileRevalidateNs": "0"
+      },
+      {
+        "id": "c9a731fd0db09c1d",
+        "version": 1,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "5",
+        "staleWhileRevalidateNs": "0"
+      },
+      {
+        "id": "0a94768253ff619b",
+        "version": 2,
+        "outcome": "filled",
+        "pop": "DEN",
+        "region": "US-Central"
+      },
+      {
+        "id": "5810759f83127d99",
+        "version": 2,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "1",
+        "staleWhileRevalidateNs": "120000000000"
+      },
+      {
+        "id": "9c254fec672adaa3",
+        "version": 2,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "1",
+        "staleWhileRevalidateNs": "120000000000"
+      },
+      {
+        "id": "b1a0a88ab4425b6b",
+        "version": 2,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "2",
+        "staleWhileRevalidateNs": "120000000000"
+      },
+      {
+        "id": "cfe6f0f217bca563",
+        "version": 2,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "2",
+        "staleWhileRevalidateNs": "120000000000"
+      },
+      {
+        "id": "ce1e877ef1920465",
+        "version": 2,
+        "outcome": "hit",
+        "pop": "DEN",
+        "region": "US-Central",
+        "hits": "3",
+        "staleWhileRevalidateNs": "120000000000"
+      }
+    ]
+  }
+}
