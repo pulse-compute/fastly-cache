@@ -311,8 +311,8 @@ try {
     // Direct calls through the installed JavaScript facade must stay unsupported.
     run(dir, process.execPath, '--no-global-search-paths', '--input-type=module', '-e', `
       import assert from 'node:assert/strict';
-      import { lookup, fill, cancel } from '@pulse-compute/fastly-cache';
-      for (const fn of [lookup, fill, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
+      import { lookup, lookupRequired, fill, cancel } from '@pulse-compute/fastly-cache';
+      for (const fn of [lookup, lookupRequired, fill, cancel]) assert.throws(() => fn(), /PULSE_HOST_EXTENSION_TARGET/);
     `);
     receipt.javascript = 'PULSE_HOST_EXTENSION_TARGET';
     for (const test of cases.filter(t => t.mode !== 'plain')) {

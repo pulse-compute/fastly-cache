@@ -26,7 +26,8 @@ const { hostExtensions: host } = require('@pulse-compute/wasm-contracts/provider
 const compiler = require(manifest.compiler.entry);
 const lower = code => compiler.build({ typescript: ts,
   sourceFile: ts.createSourceFile('handler.ts', code, ts.ScriptTarget.Latest, true) });
-const operations = contract.authoring.symbols.map(name => compiler.contribution(name));
+const operations = ['lookup', 'fill', 'cancel'].map(name => compiler.contribution(name));
+const grants = JSON.parse(readFileSync(new URL('./lookup-grants.json', import.meta.url)));
 
 test('the installed package contains only the declared source and documentation', () => {
   const expected = ['LICENSE', 'NOTICE', 'README.md', 'package.json', 'index.d.ts', 'index.js',
@@ -58,6 +59,7 @@ test('both examples lower with only the two referenced operations', () => {
     assert.deepEqual(result.diagnostics, []);
     const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
     assert.deepEqual(verified.map(a => a.data.operation), ['lookup', 'fill']);
+    assert.equal(verified[0].data.definition.wait.capMs, example === 'required' ? 400 : 150);
     host.returning.checkSet(verified.map(a => a.data));
     host.returning.checkPackageEffects(result.canonicalEffects, verified);
     assert.deepEqual(result.canonicalEffects.map(e => e.operation), ['lookup', 'fill']);
@@ -75,4 +77,54 @@ test('a named alias can cancel a miss without granting insertion', () => {
   assert.deepEqual(verified.map(a => a.data.operation), ['lookup', 'cancel']);
   host.returning.checkSet(verified.map(a => a.data));
   host.returning.checkPackageEffects(result.canonicalEffects, verified);
+});
+
+test('each selected profile and operation set has an independent reviewed grant', () => {
+  assert.deepEqual(Object.keys(grants).sort(), ['lookup', 'lookupRequired']);
+  for (const [name, pins] of Object.entries(grants)) {
+    assert.deepEqual(Object.keys(pins).sort(), ['lookup', 'lookup+cancel', 'lookup+fill', 'lookup+fill+cancel']);
+    for (const [set, pin] of Object.entries(pins)) {
+      const ops = set.split('+');
+      const result = lower(`import { ${name} as read, fill, cancel } from '@pulse-compute/fastly-cache';
+        async function run(ctx, key, publish) {
+          const r = await read(ctx, key);
+          if (r.status === 'miss') {
+            ${ops.includes('fill') ? "if (publish) { const saved = await fill(ctx, key, r.claim, 'text', 30); return saved; }" : ''}
+            ${ops.includes('cancel') ? 'const stopped = await cancel(ctx, key, r.claim);' : ''}
+          }
+        }`);
+      assert.deepEqual(result.diagnostics, []);
+      const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
+      assert.deepEqual(verified.map(a => a.data.operation), ops);
+      host.returning.checkSet(verified.map(a => a.data));
+      host.returning.checkPackageEffects(result.canonicalEffects, verified);
+      const policy = host.composeImportPolicy([], verified);
+      assert.equal(host.returning.grant(policy.contributions), pin, name + ' ' + set);
+    }
+  }
+});
+
+test('only called profiles select a grant, including repeated aliases', () => {
+  const result = lower(`import { lookup, lookupRequired as a, lookupRequired as b } from '@pulse-compute/fastly-cache';
+    async function run(ctx, key, flag) {
+      if (flag) { const first = await a(ctx, key); return first; }
+      const other = await b(ctx, key); return other;
+    }`);
+  assert.deepEqual(result.diagnostics, []);
+  assert.deepEqual(result.canonicalEffects.map(e => e.operation), ['lookup', 'lookup']);
+  const selected = host.normalizeArtifacts(result.realizationArtifacts, contract);
+  assert.equal(selected.length, 1);
+  assert.equal(host.returning.grant(host.composeImportPolicy([], selected).contributions), grants.lookupRequired.lookup);
+});
+
+test('a handler cannot silently change profiles by mixing calls in either order', () => {
+  for (const names of [['lookup', 'lookupRequired'], ['lookupRequired', 'lookup']]) {
+    const result = lower(`import { ${names[0]} as a, ${names[1]} as b } from '@pulse-compute/fastly-cache';
+      async function run(ctx, key, flag) {
+        if (flag) { const x = await a(ctx, key); return x; }
+        const y = await b(ctx, key); return y;
+      }`);
+    assert.equal(result.hasErrors, true);
+    assert.equal(result.diagnostics[0].code, 'PULSE_HOST_EXTENSION_CONFLICT');
+  }
 });

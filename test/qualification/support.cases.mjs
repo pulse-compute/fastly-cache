@@ -11,8 +11,9 @@ import { checkTrial } from './fcq-02/audit.cjs';
 import { plan } from './fcq-02/plan.mjs';
 
 test('FC-G0 records a decision for every operation result', () => {
-  const expected = Object.entries(definitions).flatMap(([op, def]) =>
-    def.variants.map(v => op + '.' + v.status));
+  // Both lookup profiles lower to the same operation and result contract.
+  const expected = [...new Set(Object.values(definitions).flatMap(def =>
+    def.variants.map(v => def.operation + '.' + v.status)))];
   const text = readFileSync(new URL('./support.md', import.meta.url), 'utf8');
   const rows = text.split('\n').filter(line => /^\|\s*`\w+\.\w+`/.test(line));
   const results = rows.map(line => {

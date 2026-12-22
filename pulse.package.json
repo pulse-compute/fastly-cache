@@ -9,6 +9,7 @@
     "import": "@pulse-compute/fastly-cache",
     "symbols": [
       "lookup",
+      "lookupRequired",
       "fill",
       "cancel"
     ]

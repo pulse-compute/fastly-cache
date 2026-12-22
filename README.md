@@ -28,6 +28,19 @@ export default async function handler(ctx: PulseContext) {
 }
 ```
 
+## Choosing a lookup profile
+
+Choose one profile for a compiled application. The named import fixes the wait at build time. An unused import selects nothing.
+
+| Call | Readiness cap | Continuation reserve | Example on timeout or skip |
+| --- | ---: | ---: | --- |
+| `lookup(ctx, key)` | 150 ms | 250 ms | [Omit the highlight](examples/optional.ts) |
+| `lookupRequired(ctx, key)` | 400 ms | 250 ms | [Return 503](examples/required.ts) |
+
+Both calls use the same transaction, claim type and result union. The handler chooses the response. Neither call retries or starts an origin read. The effective wait is the smaller of the cap and the time left on the original request after reserving 250 ms. Dispatch spends part of this allowance. Readiness at the cutoff is late.
+
+To migrate a required reader, import `lookupRequired as lookup` and review the new `fastly.bindings.returningSha256` for the exact operations used. For example, the 400 ms lookup with both fill and cancel uses `890ebb38d00213242457f4fce521eb50a1c77b56f5cee482dc5c62bf4a29d347`. Omitting cancel changes that grant. The [reviewed grant table](https://github.com/pulse-compute/fastly-cache/blob/main/test/lookup-grants.json) lists each profile and operation set. Existing 150 ms grants are unchanged. Calls to both profiles in one build conflict because both supply the same Pulse operation.
+
 ## Ownership and limits
 
 Use named imports and bind each awaited result to a local variable. A fresh invocation can attempt one lookup. Only a miss returns a claim. Use it exactly once with the original key and context.
@@ -40,7 +53,7 @@ Use named imports and bind each awaited result to a local variable. A fresh invo
 | `bypass` | Inspect the reason and use an appropriate uncached path. |
 | `error` | Inspect the code and write outcome. Never retry a write whose outcome is unknown. |
 
-The [type declarations](index.d.ts) define the full result unions. The experimental lookup reserves 250 ms for the continuation and caps readiness waiting at 150 ms. These settings do not bound total request duration. Acquisition, body reads, cleanup and application work also consume the request budget.
+The [type declarations](index.d.ts) define the full result unions. The readiness cap does not bound total request duration. Acquisition, body reads, cleanup and application work also consume the request budget.
 
 - Use eight nonempty, colon-separated ASCII segments. A suggested order is application, tenant, object, audience, representation, revision, schema and encoding. Each segment permits letters, digits, dot, underscore and hyphen. The key is limited to 118 bytes before the ten-byte namespace prefix.
 - Values are at most 4,096 UTF-8 bytes. TTL is an integer from 1 through 300 seconds.
