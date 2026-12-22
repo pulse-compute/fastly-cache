@@ -47,7 +47,7 @@ To migrate a required reader, import `lookupRequired as lookup` and review the n
 
 ## Inspecting freshness
 
-Choose `inspect` or `inspectRequired` at build time to read object freshness, hit count and the configured stale window. On a hit the result carries the same `text` plus five strings. Decimal strings preserve unsigned 64-bit precision. An empty string means unavailable. The string `"0"` is a valid measurement.
+Choose `inspect` or `inspectRequired` at build time to read object freshness, hit count and the configured stale window. On a hit the result carries the same `text` plus five measurements and two metadata fields. Decimal strings preserve unsigned 64-bit precision. An empty string means unavailable. The string `"0"` is a valid measurement.
 
 | Hit field | Meaning |
 | --- | --- |
@@ -56,10 +56,36 @@ Choose `inspect` or `inspectRequired` at build time to read object freshness, hi
 | `remainingNs` | Maximum age minus age, clamped at zero before conversion. Empty if either input is missing. |
 | `hits` | Host-reported object hit count. To measure request hit rate, divide observed hits by total requests in the sample. |
 | `staleWhileRevalidateNs` | Configured stale-while-revalidate window in nanoseconds. Stale delivery stays disabled. |
+| `revision`, `validator` | Immutable revision and representation validator. Both are empty if the record is missing, invalid or bound to a different revision. |
 
 The cache state determines whether the read is eligible and who owns a fill. Each getter can fail independently. Neither zero remaining time nor a getter error can grant a claim, trigger a retry or change a hit into a miss. Only the diagnostic example sends readings as headers.
 
-Inspection adds four `fastly_cache` imports, `get_age_ns`, `get_max_age_ns`, `get_hits` and `get_stale_while_revalidate_ns`. Update the inspection grant for your wait profile and operation set. Hosts must link all four imports. Viceroy 0.22.0 returns unsupported for the last two. The diagnostic example also reads optional POP and region after lookup. These values never enter the cache key or stored body. To omit them, select the corresponding ordinary lookup and its original grant. See the [installed checks](test/README.md#freshness-inspection).
+Inspection adds five `fastly_cache` imports, `get_age_ns`, `get_max_age_ns`, `get_hits`, `get_stale_while_revalidate_ns` and `get_user_metadata`. Update the inspection grant for your wait profile and operation set. Hosts must link all five imports. Viceroy 0.22.0 returns unsupported for hit count and stale window. The diagnostic example also reads optional POP and region after lookup. These values never enter the cache key or stored body. To omit them, select the corresponding ordinary lookup and its original grant. See the [installed checks](test/README.md#freshness-inspection).
+
+## Writing public revision metadata
+
+Use `fillWithMetadata` in place of `fill` when a trusted source supplies an immutable revision and a public representation validator. Select just one fill shape per build. Review the [grant](test/lookup-grants.json) for that reader, fill and any cancellation call.
+
+```ts
+import { inspect, fillWithMetadata } from '@pulse-compute/fastly-cache';
+
+export default async function handler(ctx) {
+  const key = 'site:global:home:public:highlight:r1:v1:utf8';
+  const found = await inspect(ctx, key);
+  if (found.status === 'hit') return ctx.text(found.text);
+  if (found.status === 'miss') {
+    const saved = await fillWithMetadata(ctx, key, found.claim, 'Featured', 30, 'r1', 'highlight-42', 120);
+    if (saved.status === 'filled') return ctx.text('Featured');
+  }
+  return ctx.text('Unavailable', { status: 503 });
+}
+```
+
+The arguments after the ordinary TTL are revision, validator and stale-while-revalidate seconds. This package accepts integer windows from 0 through 300. Zero disables the window. A positive value configures the host while the reader still withholds stale bytes.
+
+The entire `v1:<revision>:<validator>` record must fit in 256 UTF-8 bytes, including both separators. For metadata writes, the revision must equal the sixth key segment. Use a nonempty validator without colons, ASCII whitespace, control characters or DEL. Only share public content identifiers. Keep credentials, grants, access decisions and personal data out of both fields. Invalid inputs release the claim before insertion and return an error with code `metadata`.
+
+Existing text-only entries retain their normal delivery rules. Treat empty fields as missing proof. A well-formed validator still needs comparison with current authority. Neither field authorizes delivery or refresh. This release of the inspection API performs no metadata updates.
 
 ## Ownership and limits
 

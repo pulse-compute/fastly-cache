@@ -10,9 +10,11 @@ const requiredGrant = grants.lookupRequired['lookup+fill'];
 const cancelGrant = grants.lookup['lookup+cancel'];
 // @outside/bounded-cache-fixture lookup + fill at Pulse fdfbd339.
 const fixtureGrant = 'fe3f9021d209782ef48b0d651f73672b709991cd0d1ef443d5748a92cb0a304b';
-const inspectionDigest = '30a8b188108af986f6c9aac616b459cc9c806432d0a9e9d3c2fe3717701c36b0';
+const inspectionDigest = 'df923214cae9fa7e8ec33fdd94a9398a23df0ce66051038ba430b8df21f6e7b8';
+const metadataDigest = 'b67e899605326580b278addb730d11b968da40eaa8a0f0236ba6258407442b6b';
 const runtime = {
-  inspect: '3ba74f4c864f7417f356a1a125d410e384cfc69c5002cbb7dff40dce359bb051',
+  metadata: 'f72eadd326555602c2969c761319fd2f991a3fb57e8c8307dc477e22e1fcd1cd',
+  inspect: 'ddb0a38abf8e1badf0d7e8f08d16ba92ec474d2ef9135374226a19e5afcc7dce',
   lookup: '13173d765be09b8e412dc4ac70e3d079f95d06c776515b6c57c6fc7a908dc7f9',
   fill: '65ce0c73c2bb9d04085ad2d3c40a501c4ba5bdcb22ad18d85d27a2f104f10c73',
   cancel: '695155db94e317f6476ed34ff28c8cda572364058b41ceb926e1a6e0e0e448df'
@@ -34,12 +36,17 @@ export const inspections = [
   { id: 'inspectRequired', source: inspectSource.replace('{ inspect,', '{ inspectRequired as inspect,'),
     mode: 'inspect', pin: grants.inspectRequired['lookup+fill'], capMs: 1000, budget: 4000 }
 ];
+const metadataSource = source('./boundary/metadata.ts').replace('EXACT_LIMIT', 'x'.repeat(248) + 'é');
+export const metadataReaders = inspections.map(test => ({
+  ...test, metadata: true, pin: grants[test.id]['lookup+fillWithMetadata'],
+  source: test.id === 'inspect' ? metadataSource : metadataSource.replace('{ inspect,', '{ inspectRequired as inspect,')
+}));
 export const cases = [
   { id: 'optional', source: optional, mode: 'fill', pin: grant },
   { id: 'required', source: required, mode: 'fill', pin: requiredGrant, capMs: 1000, budget: 4000 },
   { id: 'cancel', source: cancel, mode: 'cancel', pin: cancelGrant },
   { id: 'plain', source: plain, mode: 'plain' },
-  { id: 'unused', source: "import {lookup, lookupRequired, inspect, inspectRequired, fill, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
+  { id: 'unused', source: "import {lookup, lookupRequired, inspect, inspectRequired, fill, fillWithMetadata, cancel} from '@pulse-compute/fastly-cache'; " + plain, mode: 'plain' },
   // A grant for the prior 400 ms contract must not admit the 1000 ms wait.
   { id: 'required-previous-pin', source: required, budget: 4000,
     pin: 'e156d93e9078f1338cc827687b79220cda852c1692b1ca8ba65f9c4fc8a24695', error: binding },
@@ -65,7 +72,10 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
   }
   const inspecting = test.mode === 'inspect';
   const ops = test.mode === 'observed' ? ['cancel', 'fill', 'lookup'] : ['lookup', inspecting ? 'fill' : test.mode].sort();
-  if (inspecting) assert.equal(installedHash('inspect'), runtime.inspect);
+  if (inspecting) {
+    assert.equal(installedHash('inspect'), runtime.inspect);
+    assert.equal(installedHash('metadata'), runtime.metadata);
+  }
   assert.equal(report.hostAudits.length, 1);
   const [audit] = report.hostAudits;
   assert.equal(audit.returningGrantSha256, test.pin);
@@ -87,7 +97,8 @@ export function checkAdmission(test, manifest, report, imports, installedHash) {
       assert.equal(c.service, 'returning.v1');
       assert.equal(c.target.targetId, 'fastly-compute-native');
       assert.equal(c.definition.operation, op);
-      assert.equal(c.definition.runtimeSha256, inspecting && op === 'lookup' ? inspectionDigest : digest);
+      assert.equal(c.definition.runtimeSha256, inspecting && op === 'lookup' ? inspectionDigest
+        : test.metadata && op === 'fill' ? metadataDigest : digest);
     }
     assert.equal(row.contributionId, declaration.id);
     assert.equal(row.sourceSha256, declaration.sha256);

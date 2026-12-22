@@ -21,11 +21,16 @@ const inspect = {
   ...lookup,
   variants: lookup.variants.map(v => v.status === 'hit'
     ? variant('hit', ...v.fields, input('ageNs'), input('maxAgeNs'), input('remainingNs'),
-      input('hits'), input('staleWhileRevalidateNs')) : v),
+      input('hits'), input('staleWhileRevalidateNs'), input('revision'), input('validator')) : v),
   imports: [...lookup.imports, abi('get_age_ns', 2), abi('get_max_age_ns', 2),
-    abi('get_hits', 2), abi('get_stale_while_revalidate_ns', 2)]
+    abi('get_hits', 2), abi('get_stale_while_revalidate_ns', 2), abi('get_user_metadata', 4)]
 };
 const required = profile => ({ ...profile, wait: { ...profile.wait, capMs: 1000 } });
+
+const fill = { id, operation: 'fill', inputs: [key, claim, input('text'), { name: 'ttlSeconds', type: 'number' }],
+  variants: [variant('filled'), bypass, error], imports: [abi('transaction_insert',4)] };
+const metadataError = variant('error', { ...error.fields[0], values: [...error.fields[0].values, 'metadata'] },
+  error.fields[1]);
 
 // All profiles have one canonical lookup and the same key-bound claim.
 module.exports = {
@@ -33,8 +38,10 @@ module.exports = {
   lookupRequired: required(lookup),
   inspect,
   inspectRequired: required(inspect),
-  fill: { id, operation: 'fill', inputs: [key, claim, input('text'), { name: 'ttlSeconds', type: 'number' }],
-    variants: [variant('filled'), bypass, error], imports: [abi('transaction_insert',4)] },
+  fill,
+  fillWithMetadata: { ...fill, inputs: [...fill.inputs, input('revision'), input('validator'),
+    { name: 'staleWhileRevalidateSeconds', type: 'number' }],
+    variants: [variant('filled'), bypass, metadataError] },
   cancel: { id, operation: 'cancel', inputs: [key, claim],
     variants: [variant('cancelled'), error], imports: [abi('transaction_cancel',1)] }
 };

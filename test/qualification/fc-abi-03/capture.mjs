@@ -4,11 +4,11 @@ import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import grants from '../../lookup-grants.json' with { type: 'json' };
+import frozen from './evidence.json' with { type: 'json' };
 import baseline from '../fc-abi-00/baseline.json' with { type: 'json' };
 import { importsByModule } from '../fc-abi-00/inventory.mjs';
 import { score } from './score.mjs';
-import { windowPins, windowFill } from './window.mjs';
+import { windowFill } from './window.mjs';
 
 const [, , ordinary, stock, fixture, hosted] = process.argv;
 assert(hosted, 'Usage: node capture.mjs ORDINARY STOCK WINDOW HOSTED');
@@ -47,7 +47,7 @@ function installed(dir, window) {
     const row = receipt.builds.find(b => b.example === guest);
     assert.equal(hash('sha256', binary), wasm[guest]);
     assert.equal(row.wasm, wasm[guest]);
-    assert.equal(row.pin, window ? windowPins[guest] : grants[guest]['lookup+fill']);
+    assert.equal(row.pin, (window ? frozen.writerFixture : frozen.reader).builds[guest].grant);
     const manifest = json(dir, guest + '/manifest.json').hostExtensions;
     assert.equal(manifest.finalWasmSha256, row.wasm);
     const contribution = name => manifest.contributions.find(c => c.id === cache + ':' + name);

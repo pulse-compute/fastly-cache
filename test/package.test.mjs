@@ -23,8 +23,8 @@ test('package, contract, lowerer and named exports agree', () => {
   assert.equal(manifest.contractId, contract.contractId);
   for (const name of [contract.npmPackage, contract.authoring.import, contract.targets.native.lowerableSubpath,
     manifest.lowerableSubpath, manifest.compiler.builderOwner]) assert.equal(name, pkg.name);
-  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'inspect', 'inspectRequired', 'fill', 'cancel']);
-  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
+  assert.deepEqual(contract.authoring.symbols, ['lookup', 'lookupRequired', 'inspect', 'inspectRequired', 'fill', 'fillWithMetadata', 'cancel']);
+  assert.deepEqual(Object.keys(api), ['cancel', 'fill', 'fillWithMetadata', 'inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
   assert.deepEqual(Object.keys(definitions), contract.authoring.symbols);
   assert.equal(contract.targets.javascript.status, 'unsupported');
   assert.equal(pkg.private, true);
@@ -55,10 +55,11 @@ test('only inspection hits extend the contract and only inspection selects fresh
     assert.deepEqual(selected.wait, original.wait);
     assert.deepEqual(selected.variants.slice(1), original.variants.slice(1));
     assert.equal(selected.variants[0].status, 'hit');
-    assert.deepEqual(selected.variants[0].fields, ['text', 'ageNs', 'maxAgeNs', 'remainingNs', 'hits', 'staleWhileRevalidateNs']
+    assert.deepEqual(selected.variants[0].fields, ['text', 'ageNs', 'maxAgeNs', 'remainingNs', 'hits', 'staleWhileRevalidateNs', 'revision', 'validator']
       .map(name => ({ name, type: 'string' })));
-    assert.deepEqual(selected.imports, [...original.imports, ...['get_age_ns', 'get_max_age_ns', 'get_hits', 'get_stale_while_revalidate_ns']
-      .map(name => ({ module: 'fastly_cache', name, parameters: ['i32', 'i32'], results: ['i32'] }))]);
+    assert.deepEqual(selected.imports, [...original.imports, ...['get_age_ns', 'get_max_age_ns', 'get_hits',
+      'get_stale_while_revalidate_ns', 'get_user_metadata'].map(name => ({ module: 'fastly_cache', name,
+      parameters: Array(name === 'get_user_metadata' ? 4 : 2).fill('i32'), results: ['i32'] }))]);
   }
 });
 

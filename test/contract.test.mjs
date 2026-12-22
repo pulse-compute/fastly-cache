@@ -32,7 +32,7 @@ const grants = JSON.parse(readFileSync(new URL('./lookup-grants.json', import.me
 test('the installed package contains only the declared source and documentation', () => {
   const expected = ['LICENSE', 'NOTICE', 'README.md', 'package.json', 'index.d.ts', 'index.js',
     'pulse.package.json', 'pulsewasm.manifest.cjs', 'builder.cjs', 'definitions.cjs', 'support.as.ts',
-    'runtime/lookup.as.ts', 'runtime/inspect.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
+    'runtime/lookup.as.ts', 'runtime/metadata.as.ts', 'runtime/inspect.as.ts', 'runtime/fill.as.ts', 'runtime/cancel.as.ts'];
   assert.deepEqual(tarball.files.map(f => f.path).sort(), expected.sort());
 });
 
@@ -82,22 +82,24 @@ test('a named alias can cancel a miss without granting insertion', () => {
 
 test('each selected profile and operation set has an independent reviewed grant', () => {
   assert.deepEqual(Object.keys(grants).sort(), ['inspect', 'inspectRequired', 'lookup', 'lookupRequired']);
-  assert.equal(new Set(Object.values(grants).flatMap(Object.values)).size, 16);
+  assert.equal(new Set(Object.values(grants).flatMap(Object.values)).size, 24);
   for (const [name, pins] of Object.entries(grants)) {
-    assert.deepEqual(Object.keys(pins).sort(), ['lookup', 'lookup+cancel', 'lookup+fill', 'lookup+fill+cancel']);
+    assert.deepEqual(Object.keys(pins).sort(), ['lookup', 'lookup+cancel', 'lookup+fill', 'lookup+fill+cancel',
+      'lookup+fillWithMetadata', 'lookup+fillWithMetadata+cancel']);
     for (const [set, pin] of Object.entries(pins)) {
       const ops = set.split('+');
-      const result = lower(`import { ${name} as read, fill, cancel } from '@pulse-compute/fastly-cache';
+      const result = lower(`import { ${name} as read, fill, fillWithMetadata, cancel } from '@pulse-compute/fastly-cache';
         async function run(ctx, key, publish) {
           const r = await read(ctx, key);
           if (r.status === 'miss') {
             ${ops.includes('fill') ? "if (publish) { const saved = await fill(ctx, key, r.claim, 'text', 30); return saved; }" : ''}
+            ${ops.includes('fillWithMetadata') ? "if (publish) { const saved = await fillWithMetadata(ctx, key, r.claim, 'text', 30, 'r1', 'v', 0); return saved; }" : ''}
             ${ops.includes('cancel') ? 'const stopped = await cancel(ctx, key, r.claim);' : ''}
           }
         }`);
       assert.deepEqual(result.diagnostics, []);
       const verified = host.normalizeArtifacts(result.realizationArtifacts, contract);
-      assert.deepEqual(verified.map(a => a.data.operation), ops);
+      assert.deepEqual(verified.map(a => a.data.operation), ops.map(op => op === 'fillWithMetadata' ? 'fill' : op));
       host.returning.checkSet(verified.map(a => a.data));
       host.returning.checkPackageEffects(result.canonicalEffects, verified);
       const policy = host.composeImportPolicy([], verified);
@@ -159,4 +161,26 @@ test('FC-ABI-01 opt-in declaration shapes fit returning.v1 and require independe
   }
   assert.throws(() => host.returning.checkSet([proposedArtifact('refresh').data]),
     { code: 'PULSE_HOST_EXTENSION_PLACEMENT' });
+});
+
+test('metadata and ordinary fills cannot be mixed under one grant', () => {
+  const ordinary = "const a = await fill(ctx, key, claim, 'text', 30);";
+  const metadata = "const b = await fillWithMetadata(ctx, key, claim, 'text', 30, 'r1', 'token', 120);";
+  for (const calls of [ordinary + metadata, metadata + ordinary]) {
+    const lowered = lower(`import { fill, fillWithMetadata } from '@pulse-compute/fastly-cache';
+      async function run(ctx, key, claim) { ${calls} }`);
+    assert.equal(lowered.hasErrors, true);
+    assert.equal(lowered.diagnostics[0].code, 'PULSE_HOST_EXTENSION_CONFLICT');
+  }
+});
+
+test('FC-ABI-04 adds no operation or hostcall to the writer', () => {
+  const { data: plain } = compiler.contribution('fill');
+  const { data: writer } = compiler.contribution('fillWithMetadata');
+  assert.equal(writer.operation, 'fill');
+  assert.deepEqual(writer.imports, plain.imports);
+  assert.deepEqual(writer.definition.inputs.slice(0, 4), plain.definition.inputs);
+  assert.deepEqual(writer.definition.inputs.slice(4).map(i => i.name),
+    ['revision', 'validator', 'staleWhileRevalidateSeconds']);
+  assert.notEqual(writer.definition.runtimeSha256, plain.definition.runtimeSha256);
 });

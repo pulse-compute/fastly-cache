@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const [, , file, mode] = process.argv;
-assert(['fill', 'cancel', 'plain', 'gate', 'observed', 'inspect'].includes(mode));
+assert(['fill', 'cancel', 'plain', 'gate', 'observed', 'inspect', 'metadata'].includes(mode));
 const module = new WebAssembly.Module(readFileSync(file));
 const actual = WebAssembly.Module.imports(module).map(({ module, name, kind, type }) =>
   ({ module, name, kind, parameters: type.parameters, results: type.results }));
@@ -29,10 +29,10 @@ if (mode !== 'plain') {
   // Lookup needs transaction_cancel to release an unconsumed claim.
   add('fastly_cache', { transaction_lookup_async: 5, get_state: 2, get_body: 4,
     transaction_cancel: 1, close: 1, cache_busy_handle_wait: 2, close_busy: 1, get_length: 2 });
-  if (mode === 'inspect') {
-    add('fastly_cache', { get_age_ns: 2, get_max_age_ns: 2, get_hits: 2, get_stale_while_revalidate_ns: 2 });
+  if (mode === 'inspect' || mode === 'metadata') {
+    add('fastly_cache', { get_age_ns: 2, get_max_age_ns: 2, get_hits: 2, get_stale_while_revalidate_ns: 2, get_user_metadata: 4 });
     // Only the example handler opts into POP and region.
-    add('wasi_snapshot_preview1', { environ_sizes_get: 2, environ_get: 2 });
+    if (mode === 'inspect') add('wasi_snapshot_preview1', { environ_sizes_get: 2, environ_get: 2 });
   }
   if (mode !== 'cancel') {
     add('fastly_cache', { transaction_insert: 4 });

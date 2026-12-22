@@ -9,12 +9,13 @@ const cli = require('@pulse-compute/provider-fastly/testing/fastly-cli');
 const check = require('./host.cjs');
 
 const output = process.argv[2];
+const metadata = process.argv[3] === 'metadata' ? require('./metadata.cjs') : null;
 const windowFixture = process.argv[3] === 'window';
 const wasm = {}, cases = [];
 const fields = ['x-age-ns', 'x-max-age-ns', 'x-remaining-ns'];
 const observations = ['x-hits', 'x-swr-ns'];
 const start = 'start select acquire state';
-const measured = start + ' get_age_ns get_max_age_ns get_hits get_stale_while_revalidate_ns';
+const measured = start + ' get_age_ns get_max_age_ns get_hits get_stale_while_revalidate_ns get_user_metadata';
 const hit = measured + ' length body readerClose close';
 const fill = ' insert write publish close';
 const unknown = 'unavailable';
@@ -85,7 +86,8 @@ async function main() {
     const wasmFile = join(dir, 'main.wasm');
     const bytes = fs.readFileSync(wasmFile);
     wasm[guest] = hash('sha256', bytes);
-    controlled(bytes, guest, cap);
+    if (metadata) metadata.controlled(bytes, guest, cap, cases);
+    else controlled(bytes, guest, cap);
     if (!launcher) continue;
     const manifestFile = join(dir, 'fastly.toml');
     fs.writeFileSync(manifestFile, cli.renderFastlyLocalConfig({ name: 'cache-freshness' }));
@@ -95,6 +97,12 @@ async function main() {
       for (const path of ['/cold', '/warm']) {
         const res = await fetch(service.baseUrl + path, { signal: AbortSignal.timeout(5000), redirect: 'error' });
         assert.equal(res.status, 200);
+        if (metadata) {
+          const result = await res.text();
+          assert.equal(result, path === '/cold' ? 'filled' : 'matched');
+          local.hits.push({ guest, path, result });
+          continue;
+        }
         assert.equal(await res.text(), 'Featured');
         assert.equal(res.headers.get('x-window-fixture'), windowFixture ? '120' : null);
         const values = fields.map(field => res.headers.get(field));
@@ -121,8 +129,8 @@ async function main() {
     const lookup = ['transaction_lookup_async', 'cache_busy_handle_wait', 'get_state'];
     assert.deepEqual(calls, [...lookup, 'transaction_insert', 'close',
       ...lookup, 'get_age_ns', 'get_max_age_ns', 'get_hits', 'get_stale_while_revalidate_ns',
-      'get_length', 'get_body', 'close']);
+      'get_user_metadata', 'get_length', 'get_body', 'close']);
   }
-  fs.writeFileSync(join(output, 'freshness.json'), JSON.stringify({ wasm, cases, local }, null, 2) + '\n');
+  fs.writeFileSync(join(output, metadata ? 'metadata.json' : 'freshness.json'), JSON.stringify({ wasm, cases, local }, null, 2) + '\n');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -10,19 +10,37 @@ const readRuntime = file => fs.readFileSync(path.join(__dirname, 'runtime', file
 
 // Keep the original runtime bytes and grants intact. Weave the two inspection
 // sites into that same state machine, failing closed if either site changes.
+function replaceOnce(source, site, replacement) {
+  const parts = source.split(site);
+  if (parts.length !== 2) throw new Error('Expected one cache runtime site: ' + site);
+  return parts.join(replacement);
+}
+
 function inspectionRuntime() {
   let source = readRuntime('lookup');
-  function replaceOnce(site, replacement) {
-    const parts = source.split(site);
-    if (parts.length !== 2) throw new Error('Expected one cache lookup site: ' + site);
-    source = parts.join(replacement);
-  }
   const state = 'const state = load<i32>(ptr+20)';
-  replaceOnce(state, state + `
+  source = replaceOnce(source, state, state + `
     const freshness = new Freshness()
-    if ((state & 1) != 0) freshness.read(h, ptr+32)`);
-  replaceOnce('result = openHit(h, ptr)', 'result = freshness.attach(openHit(h, ptr))');
-  return readRuntime('inspect') + source;
+    if ((state & 1) != 0) freshness.read(h, ptr+32, key)`);
+  source = replaceOnce(source, 'result = openHit(h, ptr)', 'result = freshness.attach(openHit(h, ptr))');
+  return replaceOnce(readRuntime('metadata'), 'validRecord', 'validReadRecord') + readRuntime('inspect') + source;
+}
+
+// Keep claim consumption, body writes and cleanup identical to an ordinary fill.
+function metadataRuntime() {
+  let source = replaceOnce(readRuntime('fill'), 'ttl: f64)',
+    'ttl: f64, revision: string, validator: string, swr: f64)');
+  const config = 'const config = new ArrayBuffer(128), ptr = changetype<usize>(config)';
+  source = replaceOnce(source, config, `if (swr < 0 || swr > 300 || swr != Math.floor(swr) ||
+      revision != key.split(":")[5] || validator.length > 256) return rejectFill(h, failure("metadata"))
+  const record = Uint8Array.wrap(String.UTF8.encode("v1:" + revision + ":" + validator))
+  if (!validWriteRecord(key, record, record.length)) return rejectFill(h, failure("metadata"))
+  ${config}
+  store<u64>(ptr+32, u64(swr) * 1000000000)
+  store<usize>(ptr+56, record.dataStart)
+  store<u32>(ptr+60, record.length)`);
+  source = replaceOnce(source, '__fastly_cache_fill(h, 64,', '__fastly_cache_fill(h, 64 | 16 | 128,');
+  return replaceOnce(readRuntime('metadata'), 'validRecord', 'validWriteRecord') + source;
 }
 
 function contribution(name) {
@@ -33,7 +51,8 @@ function contribution(name) {
   if (!Object.hasOwn(definitions, name)) throw new Error('Unknown cache operation');
   const definition = definitions[name];
   const { operation } = definition;
-  const runtime = name === 'inspect' || name === 'inspectRequired' ? inspectionRuntime() : readRuntime(operation);
+  const runtime = name === 'inspect' || name === 'inspectRequired' ? inspectionRuntime()
+    : name === 'fillWithMetadata' ? metadataRuntime() : readRuntime(operation);
   return { id: npmPackage + ':' + operation, version: hostExtensions.VERSION, kind: 'host-extension',
     mediaType: 'text/assemblyscript', package: npmPackage, contractId,
     data: hostExtensions.returning.binding(definition, '__fastly_cache_' + operation, runtime) };
@@ -74,7 +93,7 @@ function build({ typescript: ts, sourceFile: source }) {
           message: 'Bind the awaited operation to a local with the current handler context.' });
         else if (used.has(operation) && used.get(operation) !== name) {
           diagnostics.push({ code: 'PULSE_HOST_EXTENSION_CONFLICT', severity: 'error', loc,
-            message: 'Select one lookup or inspection profile per build. Each profile requires its own grant.' });
+            message: 'Select one reader and one fill shape per build. Each set requires its own grant.' });
         } else {
           used.set(operation, name);
           effects.push({ version: 'pulse.canonical-package-effect.v1', package: npmPackage, contractId,
