@@ -30,6 +30,8 @@ jobs:
         run: node --test test/qualification/review.test.cjs test/qualification/fcq-00/verify.test.cjs test/qualification/fcq-01/trace.test.cjs
       - name: Replay Core Cache ABI inventory and host matrix
         run: node --test test/qualification/fc-abi-00/inventory.test.mjs test/qualification/fc-abi-01/matrix.test.mjs
+      - name: Verify matched readers, protected traffic and rollback
+        run: node --test test/qualification/fc-abi-03/score.cases.mjs test/qualification/fc-abi-05/check.cases.mjs test/qualification/fc-abi-06/check.test.mjs
       - name: Check hosted cache evidence and cleanup controls
         run: node --test test/qualification/fcq-02/qualification.test.cjs
       - name: Fetch the pinned Pulse contract
